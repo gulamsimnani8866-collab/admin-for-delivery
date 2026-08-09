@@ -1,0 +1,133 @@
+export type UserRole = 'admin' | 'user';
+export type AccountStatus = 'active' | 'disabled';
+export type VerificationStatus = 'pending' | 'verified' | 'rejected';
+export type PaymentStatus = 'pending' | 'approved' | 'paid';
+
+export interface AdminProfile {
+  uid: string;
+  email: string;
+  role: 'admin';
+  accountStatus: AccountStatus;
+  createdAt: string;
+  lastLoginAt: string;
+  name?: string;
+  userId?: string;
+}
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  userId?: string; // Custom numeric or alphanumeric User ID (e.g. 100001389287)
+  displayIdentity?: string;
+  name: string;
+  mobile: string;
+  role: 'user';
+  accountStatus: AccountStatus;
+  createdAt: string;
+  lastLoginAt?: string | null;
+  totalReports?: number;
+  verifiedReports?: number;
+  pendingReports?: number;
+  totalCompletedParcels?: number;
+  totalReturns?: number;
+  totalEarnings?: number;
+  totalPaid?: number;
+}
+
+export interface DailyReport {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  date: string; // YYYY-MM-DD
+  totalParcels: number;
+  completedParcels: number;
+  returnParcels: number;
+  appliedRate: number; // ₹16 or ₹17
+  earnings: number;
+  screenshotUrl?: string;
+  verificationStatus: VerificationStatus;
+  rejectionReason?: string;
+  verifiedAt?: string | null;
+  verifiedBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  periodKey: string; // e.g. 2026-08-P1 or 2026-08-P2
+}
+
+export interface PeriodSummary {
+  periodKey: string; // 2026-08-P1
+  userId: string;
+  userName: string;
+  year: number;
+  month: number;
+  periodNumber: 1 | 2; // 1 = 1-15, 2 = 16-End
+  startDate: string;
+  endDate: string;
+  totalReportingDays: number;
+  reportsSubmitted: number;
+  reportsMissing: number;
+  totalParcels: number;
+  completedParcels: number;
+  returnParcels: number;
+  totalEarnings: number;
+  verifiedEarnings: number;
+  pendingEarnings: number;
+  paymentStatus: PaymentStatus;
+  paymentDate?: string | null;
+  paymentReference?: string | null;
+}
+
+export interface PaymentRecord {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  periodKey: string;
+  periodName: string; // e.g. "Aug 1 - Aug 15, 2026"
+  completedParcels: number;
+  totalEarnings: number;
+  status: PaymentStatus;
+  paymentDate?: string | null;
+  paymentReference?: string | null;
+  paymentMethod?: string | null;
+  notes?: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface AuditLog {
+  id: string;
+  adminUid: string;
+  adminEmail: string;
+  action: 
+    | 'ADMIN_LOGIN'
+    | 'USER_CREATED'
+    | 'USER_DISABLED'
+    | 'USER_ENABLED'
+    | 'USER_EDITED'
+    | 'USER_PASSWORD_RESET_SENT'
+    | 'REPORT_VERIFIED'
+    | 'REPORT_REJECTED'
+    | 'REPORT_EDITED'
+    | 'REPORT_DELETED'
+    | 'PAYMENT_STATUS_CHANGED'
+    | 'SETTINGS_UPDATED';
+  targetId?: string;
+  targetName?: string;
+  timestamp: string;
+  metadata?: Record<string, any>;
+}
+
+export interface SystemSettings {
+  tier1Rate: number; // Rate for < threshold (default 16)
+  tier2Rate: number; // Rate for >= threshold (default 17)
+  tierThreshold: number; // Parcels threshold (default 70)
+  period1StartDay: number; // 1
+  period1EndDay: number; // 15
+  companyName: string;
+  companyAddress: string;
+  supportEmail: string;
+  updatedAt: string;
+  updatedBy: string;
+}
