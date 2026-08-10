@@ -96,7 +96,7 @@ export const ReportEditModal: React.FC<ReportEditModalProps> = ({
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Total Parcels</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Total</label>
             <input
               type="number"
               min={0}

@@ -6,7 +6,7 @@ import { logAdminAction } from '../../services/auditService';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../common/StatusBadge';
 import { formatINR } from '../../services/calculationService';
-import { CheckCircle, XCircle, FileImage, ShieldCheck, AlertCircle } from 'lucide-react';
+import { CheckCircle, XCircle, FileImage, ShieldCheck, Calendar } from 'lucide-react';
 
 interface ReportVerificationModalProps {
   report: DailyReport | null;
@@ -79,66 +79,68 @@ export const ReportVerificationModal: React.FC<ReportVerificationModalProps> = (
       isOpen={isOpen}
       onClose={onClose}
       title="Verify Daily Delivery Report"
-      subtitle={`Report ID: ${report.id} • Date: ${report.date}`}
+      subtitle={`Report ID: ${report.id}`}
       maxWidth="xl"
     >
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* User Summary Header */}
-        <div className="flex items-center justify-between p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 rounded-xl bg-[#fbf7ee] border border-[#e6dcce] gap-2.5 sm:gap-3">
           <div>
-            <h4 className="font-bold text-slate-100">{report.userName}</h4>
-            <p className="text-xs text-slate-400">{report.userEmail}</p>
+            <h4 className="font-bold text-slate-900 text-sm sm:text-base">{report.userName}</h4>
+            <p className="text-[11px] sm:text-xs text-slate-600 font-mono mt-0.5">{report.userEmail}</p>
           </div>
-          <StatusBadge status={report.verificationStatus} />
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-orange-100 border border-orange-300 text-orange-800 font-mono text-[11px] sm:text-xs font-bold shadow-xs">
+              <Calendar className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+              <span>{report.date}</span>
+            </span>
+            <StatusBadge status={report.verificationStatus} size="sm" />
+          </div>
         </div>
 
-        {/* Parcel Metrics & Calculation Breakdown */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-          <div className="p-3 rounded-xl bg-slate-950/40 border border-slate-800">
-            <p className="text-[10px] text-slate-400 font-semibold uppercase">Total Parcels</p>
-            <p className="text-lg font-bold text-slate-100 mt-1">{report.totalParcels}</p>
+        {/* Parcel Metrics Breakdown */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+          <div className="p-2.5 sm:p-3.5 rounded-xl bg-slate-50 border border-slate-200 shadow-xs">
+            <p className="text-[10px] sm:text-[11px] text-slate-600 font-bold uppercase tracking-wider">Total</p>
+            <p className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 sm:mt-1 tabular-nums">{report.totalParcels}</p>
           </div>
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-            <p className="text-[10px] text-emerald-400 font-semibold uppercase">Completed</p>
-            <p className="text-lg font-bold text-emerald-400 mt-1">{report.completedParcels}</p>
+          <div className="p-2.5 sm:p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 shadow-xs">
+            <p className="text-[10px] sm:text-[11px] text-emerald-800 font-bold uppercase tracking-wider">Completed</p>
+            <p className="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5 sm:mt-1 tabular-nums">{report.completedParcels}</p>
           </div>
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
-            <p className="text-[10px] text-rose-400 font-semibold uppercase">Returns</p>
-            <p className="text-lg font-bold text-rose-400 mt-1">{report.returnParcels}</p>
-          </div>
-          <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
-            <p className="text-[10px] text-cyan-400 font-semibold uppercase">Calculated Rate</p>
-            <p className="text-lg font-bold text-cyan-400 mt-1">₹{report.appliedRate}/pc</p>
+          <div className="p-2.5 sm:p-3.5 rounded-xl bg-rose-50/80 border border-rose-200/80 shadow-xs">
+            <p className="text-[10px] sm:text-[11px] text-rose-800 font-bold uppercase tracking-wider">Returns</p>
+            <p className="text-xl sm:text-2xl font-black text-rose-600 mt-0.5 sm:mt-1 tabular-nums">{report.returnParcels}</p>
           </div>
         </div>
 
         {/* Calculated Earnings Banner */}
-        <div className="p-4 rounded-xl bg-gradient-to-r from-cyan-500/10 to-indigo-500/10 border border-cyan-500/30 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-400 font-medium">Daily Earnings Verified Formula</p>
-            <p className="text-xs text-slate-300 font-mono mt-0.5">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 border border-orange-300/60 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-slate-700 font-semibold truncate">Daily Earnings Verified Formula</p>
+            <p className="text-[11px] sm:text-xs text-slate-600 font-mono mt-0.5 truncate">
               {report.completedParcels} Completed × ₹{report.appliedRate} Rate
             </p>
           </div>
-          <p className="text-2xl font-black text-cyan-400 tracking-tight">{formatINR(report.earnings)}</p>
+          <p className="text-xl sm:text-2xl font-black text-orange-600 tracking-tight tabular-nums shrink-0">{formatINR(report.earnings)}</p>
         </div>
 
         {/* Uploaded Screenshot Proof Viewer */}
         <div>
-          <h5 className="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
-            <FileImage className="w-4 h-4 text-cyan-400" />
+          <h5 className="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+            <FileImage className="w-4 h-4 text-orange-500 shrink-0" />
             <span>Uploaded Screenshot Proof</span>
           </h5>
           {report.screenshotUrl ? (
-            <div className="relative rounded-xl overflow-hidden border border-slate-800 bg-black max-h-64 flex items-center justify-center">
+            <div className="relative rounded-xl overflow-hidden border border-slate-300 bg-slate-950 max-h-56 sm:max-h-64 flex items-center justify-center">
               <img
                 src={report.screenshotUrl}
                 alt="Delivery Report Proof"
-                className="max-h-64 object-contain rounded-xl hover:scale-105 transition-transform duration-300"
+                className="max-h-56 sm:max-h-64 object-contain rounded-xl hover:scale-105 transition-transform duration-300"
               />
             </div>
           ) : (
-            <div className="p-8 text-center rounded-xl bg-slate-950/40 border border-dashed border-slate-800 text-slate-500 text-xs">
+            <div className="p-6 sm:p-8 text-center rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-500 text-xs font-medium">
               No screenshot image attached to this report.
             </div>
           )}
@@ -146,26 +148,26 @@ export const ReportVerificationModal: React.FC<ReportVerificationModalProps> = (
 
         {/* Rejection Prompt */}
         {isRejecting ? (
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-3">
-            <label className="block text-xs font-bold text-rose-400">Rejection Reason</label>
+          <div className="p-3.5 sm:p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-3">
+            <label className="block text-xs font-bold text-rose-700">Rejection Reason</label>
             <textarea
               rows={2}
               value={rejectReason}
               onChange={e => setRejectReason(e.target.value)}
               placeholder="Provide clear feedback on why this report is rejected..."
-              className="w-full px-3 py-2 rounded-xl glass-input text-xs"
+              className="w-full px-3 py-2 rounded-xl glass-input text-xs text-slate-900 border-rose-300 focus:border-rose-500"
             />
             <div className="flex justify-end space-x-2">
               <button
                 onClick={() => setIsRejecting(false)}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold"
+                className="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleReject}
                 disabled={loading}
-                className="px-4 py-1.5 rounded-lg bg-rose-500 text-slate-950 font-bold text-xs"
+                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-colors"
               >
                 Confirm Rejection
               </button>
@@ -173,25 +175,25 @@ export const ReportVerificationModal: React.FC<ReportVerificationModalProps> = (
           </div>
         ) : (
           /* Verification Actions */
-          <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-            <div className="text-[11px] text-slate-400 flex items-center gap-1">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <div className="pt-3.5 sm:pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="text-[11px] text-slate-600 flex items-center justify-center sm:justify-start gap-1 font-medium text-center sm:text-left">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>Admin status changes are logged to Audit Log.</span>
             </div>
-            <div className="flex space-x-3">
+            <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-2 sm:space-x-3">
               <button
                 onClick={() => setIsRejecting(true)}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold transition-colors"
+                className="flex items-center space-x-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
-                <XCircle className="w-4 h-4" />
+                <XCircle className="w-4 h-4 shrink-0" />
                 <span>Reject</span>
               </button>
               <button
                 onClick={handleVerify}
                 disabled={loading}
-                className="flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-glow-emerald transition-colors"
+                className="flex items-center space-x-1.5 px-4 sm:px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <CheckCircle className="w-4 h-4" />
+                <CheckCircle className="w-4 h-4 shrink-0" />
                 <span>VERIFY REPORT</span>
               </button>
             </div>

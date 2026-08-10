@@ -1,7 +1,7 @@
-import { ref, get, set, update, remove, push } from 'firebase/database';
+import { ref, get, set, update, remove, push, onValue } from 'firebase/database';
 import { db } from '../config/firebase';
-import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings, AdminProfile } from '../types';
-import { DEFAULT_SETTINGS, calculateEarnings } from './calculationService';
+import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings, AdminProfile, VerificationStatus } from '../types';
+import { DEFAULT_SETTINGS, calculateEarnings, getPeriodKeyForDate } from './calculationService';
 
 // Local storage backup keys
 const STORAGE_KEYS = {
@@ -11,6 +11,8 @@ const STORAGE_KEYS = {
   AUDIT: 'dprs_admin_audit',
   SETTINGS: 'dprs_admin_settings'
 };
+
+const reportPathsMap = new Map<string, string>();
 
 // Clear any previous demo mock data from localStorage
 try {
@@ -107,12 +109,57 @@ export async function updateSystemSettings(settings: SystemSettings, adminUid: s
    ======================================================================== */
 export async function getAllUsers(): Promise<UserProfile[]> {
   try {
+    const usersMap: Record<string, UserProfile> = {};
+
+    // 1. Fetch from /users node
     const snapshot = await get(ref(db, 'users'));
     if (snapshot.exists()) {
       const val = snapshot.val();
-      return Object.values(val) as UserProfile[];
+      Object.values(val).forEach((u: any) => {
+        if (u && (u.uid || u.userId || u.id)) {
+          const key = u.uid || u.userId || u.id;
+          usersMap[key] = {
+            uid: key,
+            email: u.email || `${key.substring(0, 8)}@partner.com`,
+            name: u.name || u.userName || `Partner (${key.substring(0, 6)})`,
+            mobile: u.mobile || u.phone || '',
+            role: 'user',
+            accountStatus: u.accountStatus || u.status || 'active',
+            createdAt: u.createdAt || new Date().toISOString()
+          };
+        }
+      });
     }
-    return [];
+
+    // 2. Fetch all reports to discover any UIDs not explicitly in /users
+    const reports = await getAllReports();
+    reports.forEach(r => {
+      if (r.userId && !usersMap[r.userId]) {
+        usersMap[r.userId] = {
+          uid: r.userId,
+          email: r.userEmail || `${r.userId.substring(0, 8)}@partner.com`,
+          name: r.userName || `Partner (${r.userId.substring(0, 6)})`,
+          mobile: '',
+          role: 'user',
+          accountStatus: 'active',
+          createdAt: r.createdAt || new Date().toISOString(),
+          totalReports: 0,
+          verifiedReports: 0,
+          pendingReports: 0,
+          totalCompletedParcels: 0,
+          totalReturns: 0,
+          totalEarnings: 0,
+          totalPaid: 0
+        };
+      }
+    });
+
+    const userList = Object.values(usersMap);
+    if (userList.length > 0) {
+      setLocal(STORAGE_KEYS.USERS, userList);
+      return userList;
+    }
+    return getLocal<UserProfile[]>(STORAGE_KEYS.USERS, []);
   } catch (e) {
     console.warn('Firebase getAllUsers error:', e);
     return getLocal<UserProfile[]>(STORAGE_KEYS.USERS, []);
@@ -145,66 +192,272 @@ export async function toggleUserStatus(uid: string, status: 'active' | 'disabled
   await updateUserProfile(uid, { accountStatus: status });
 }
 
+export function subscribeToUsers(callback: (users: UserProfile[]) => void): () => void {
+  try {
+    const usersRef = ref(db, 'users');
+    const unsub = onValue(usersRef, async () => {
+      const uList = await getAllUsers();
+      callback(uList);
+    }, (err: any) => {
+      console.warn('Firebase subscribeToUsers error:', err);
+    });
+    return unsub;
+  } catch (e: any) {
+    console.warn('Firebase subscribeToUsers setup error:', e);
+    return () => {};
+  }
+}
+
 /* ========================================================================
-   DAILY REPORTS MANAGEMENT (/reports/{userId}/{reportId})
+   DAILY REPORTS MANAGEMENT (/dailyReports/{userId}/{dateKey} & /reports/{userId}/{reportId})
    ======================================================================== */
 export async function getAllReports(): Promise<DailyReport[]> {
   try {
-    const snapshot = await get(ref(db, 'reports'));
-    if (snapshot.exists()) {
-      const val = snapshot.val();
-      const list: DailyReport[] = [];
-      Object.keys(val).forEach(userKey => {
-        const userReports = val[userKey];
-        if (typeof userReports === 'object' && userReports !== null) {
-          Object.values(userReports).forEach((r: any) => list.push(r));
+    // Fetch user map for resolving user names and emails
+    const userMap: Record<string, { name: string; email: string }> = {};
+    try {
+      const usersSnap = await get(ref(db, 'users'));
+      if (usersSnap.exists()) {
+        const uVal = usersSnap.val();
+        Object.values(uVal).forEach((u: any) => {
+          if (u && (u.uid || u.userId)) {
+            const key = u.uid || u.userId;
+            userMap[key] = { name: u.name || u.userName || u.email?.split('@')[0] || 'User', email: u.email || '' };
+          }
+        });
+      }
+    } catch (e: any) {
+      // Ignore user lookup error
+    }
+
+    const reportMap = new Map<string, DailyReport>();
+
+    // Helper function to normalize raw report object from Firebase
+    const processRawReport = (raw: any, parentUid?: string, nodeKey?: string, currentPath?: string) => {
+      if (!raw || typeof raw !== 'object') return;
+
+      const uid = raw.uid || raw.userId || raw.user_id || raw.partnerId || parentUid || '';
+      if (!uid) return;
+
+      const date = raw.date || (nodeKey && /^\d{4}-\d{2}-\d{2}$/.test(nodeKey) ? nodeKey : '') || (raw.createdAt ? String(raw.createdAt).substring(0, 10) : '');
+      const reportId = raw.id || raw.reportId || (nodeKey && parentUid ? `${parentUid}_${nodeKey}` : (nodeKey || `${uid}_${date || Date.now()}`));
+
+      const completedParcels = Number(raw.completedParcels ?? raw.completed ?? raw.deliveredParcels ?? raw.delivered ?? 0);
+      const returnParcels = Number(raw.returnParcels ?? raw.returns ?? raw.return_parcels ?? 0);
+      const totalParcels = Number(raw.totalParcels ?? raw.total ?? (completedParcels + returnParcels));
+      const appliedRate = Number(raw.appliedRate ?? raw.rateApplied ?? raw.rate ?? 16);
+      const earnings = Number(raw.earnings ?? raw.earning ?? raw.totalEarnings ?? (completedParcels * appliedRate));
+      const status: VerificationStatus = (raw.status || raw.verificationStatus || 'pending') as VerificationStatus;
+
+      const userName = raw.userName || raw.name || userMap[uid]?.name || `Partner (${uid.substring(0, 6)})`;
+      const userEmail = raw.userEmail || raw.email || userMap[uid]?.email || `${uid.substring(0, 8)}@partner.com`;
+      const periodKey = raw.periodKey || (date ? getPeriodKeyForDate(date) : '2026-08-P1');
+
+      const report: DailyReport = {
+        id: reportId,
+        userId: uid,
+        userName,
+        userEmail,
+        date: date || new Date().toISOString().substring(0, 10),
+        totalParcels,
+        completedParcels,
+        returnParcels,
+        appliedRate,
+        earnings,
+        screenshotUrl: raw.screenshotUrl || raw.proofUrl || raw.image || raw.screenshot || '',
+        verificationStatus: status,
+        rejectionReason: raw.rejectionReason || raw.rejectReason || undefined,
+        verifiedAt: raw.verifiedAt || undefined,
+        verifiedBy: raw.verifiedBy || undefined,
+        createdAt: raw.createdAt || raw.submittedAt || (date ? `${date}T00:00:00.000Z` : new Date().toISOString()),
+        updatedAt: raw.updatedAt || raw.submittedAt || new Date().toISOString(),
+        periodKey
+      };
+
+      reportMap.set(reportId, report);
+      if (currentPath) {
+        reportPathsMap.set(reportId, currentPath);
+      }
+    };
+
+    // Helper to determine if an object looks like a report object
+    const isReportObject = (obj: any): boolean => {
+      if (!obj || typeof obj !== 'object') return false;
+      const reportKeys = ['completedParcels', 'returnParcels', 'totalParcels', 'earnings', 'earning', 'status', 'verificationStatus', 'completed', 'delivered', 'date', 'screenshotUrl', 'proofUrl'];
+      if (reportKeys.some(k => k in obj)) return true;
+
+      const values = Object.values(obj);
+      if (values.length > 0 && values.every(v => v === null || typeof v !== 'object')) {
+        return true;
+      }
+      return false;
+    };
+
+    // Recursive tree parsing for any structure
+    const traverseNode = (nodeVal: any, basePath: string, parentUid?: string) => {
+      if (!nodeVal || typeof nodeVal !== 'object') return;
+
+      if (isReportObject(nodeVal)) {
+        const pathParts = basePath.split('/');
+        const nodeKey = pathParts[pathParts.length - 1];
+        processRawReport(nodeVal, parentUid, nodeKey, basePath);
+        return;
+      }
+
+      Object.keys(nodeVal).forEach(key => {
+        const childVal = nodeVal[key];
+        if (!childVal || typeof childVal !== 'object') return;
+
+        const currentPath = `${basePath}/${key}`;
+        if (isReportObject(childVal)) {
+          const inferredUid = parentUid || (key.length > 10 ? key : undefined);
+          processRawReport(childVal, inferredUid, key, currentPath);
+        } else {
+          traverseNode(childVal, currentPath, parentUid || key);
         }
       });
-      return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    };
+
+    // Query 'dailyReports' node
+    try {
+      const dailySnap = await get(ref(db, 'dailyReports'));
+      if (dailySnap.exists()) {
+        traverseNode(dailySnap.val(), 'dailyReports');
+      }
+    } catch (e: any) {
+      console.warn('Firebase dailyReports fetch notice:', e);
     }
-    return [];
-  } catch (e) {
+
+    // Query 'reports' node (fallback / legacy)
+    try {
+      const reportsSnap = await get(ref(db, 'reports'));
+      if (reportsSnap.exists()) {
+        traverseNode(reportsSnap.val(), 'reports');
+      }
+    } catch (e: any) {
+      console.warn('Firebase reports fetch notice:', e);
+    }
+
+    const list = Array.from(reportMap.values());
+    list.sort((a, b) => new Date(b.date || b.createdAt).getTime() - new Date(a.date || a.createdAt).getTime());
+
+    if (list.length > 0) {
+      setLocal(STORAGE_KEYS.REPORTS, list);
+      return list;
+    }
+    return getLocal<DailyReport[]>(STORAGE_KEYS.REPORTS, []);
+  } catch (e: any) {
     console.warn('Firebase getAllReports error:', e);
     return getLocal<DailyReport[]>(STORAGE_KEYS.REPORTS, []);
   }
 }
 
+export function subscribeToReports(callback: (reports: DailyReport[]) => void): () => void {
+  try {
+    const dailyRef = ref(db, 'dailyReports');
+    const unsubDaily = onValue(dailyRef, async () => {
+      const rList = await getAllReports();
+      callback(rList);
+    }, (e: any) => console.warn('subscribeToReports daily error:', e));
+
+    const reportsRef = ref(db, 'reports');
+    const unsubReports = onValue(reportsRef, async () => {
+      const rList = await getAllReports();
+      callback(rList);
+    }, (e: any) => console.warn('subscribeToReports legacy error:', e));
+
+    return () => {
+      unsubDaily();
+      unsubReports();
+    };
+  } catch (e: any) {
+    console.warn('Firebase subscribeToReports setup error:', e);
+    return () => {};
+  }
+}
+
+async function getExistingReportRefs(userId: string, reportId: string, dateKey: string): Promise<string[]> {
+  const rememberedPath = reportPathsMap.get(reportId);
+  const candidates = Array.from(new Set([
+    rememberedPath,
+    `dailyReports/${userId}/${dateKey}`,
+    `dailyReports/${userId}/${reportId}`,
+    `reports/${userId}/${reportId}`,
+    `reports/${userId}/${dateKey}`,
+    `dailyReports/${reportId}`,
+    `reports/${reportId}`
+  ])).filter((p): p is string => Boolean(p));
+
+  const existingPaths: string[] = [];
+
+  for (const path of candidates) {
+    try {
+      const snap = await get(ref(db, path));
+      if (snap.exists()) {
+        existingPaths.push(path);
+      }
+    } catch {
+      // Ignore read errors
+    }
+  }
+
+  if (existingPaths.length === 0) {
+    existingPaths.push(rememberedPath || `dailyReports/${userId}/${dateKey || reportId}`);
+  }
+
+  return existingPaths;
+}
+
 export async function verifyReport(reportId: string, userId: string, adminUid: string): Promise<void> {
   const updates = {
-    verificationStatus: 'verified' as const,
+    verificationStatus: null,
+    status: 'verified',
     verifiedAt: new Date().toISOString(),
     verifiedBy: adminUid,
-    rejectionReason: undefined
+    rejectionReason: null
   };
+
+  const dateKey = reportId.includes('_') ? reportId.split('_').pop() || reportId : reportId;
+
   try {
-    await update(ref(db, `reports/${userId}/${reportId}`), updates);
+    const paths = await getExistingReportRefs(userId, reportId, dateKey);
+    const promises = paths.map(path => update(ref(db, path), updates));
+    await Promise.allSettled(promises);
   } catch (e) {
     console.warn('Firebase verifyReport error:', e);
   }
+
   const reports = getLocal<DailyReport[]>(STORAGE_KEYS.REPORTS, []);
-  const updated = reports.map(r => r.id === reportId ? { ...r, ...updates } : r);
+  const updated = reports.map(r => r.id === reportId ? { ...r, ...updates, verificationStatus: 'verified' as const } : r);
   setLocal(STORAGE_KEYS.REPORTS, updated);
 }
 
 export async function rejectReport(reportId: string, userId: string, adminUid: string, reason: string): Promise<void> {
   const updates = {
-    verificationStatus: 'rejected' as const,
+    verificationStatus: null,
+    status: 'rejected',
     verifiedAt: new Date().toISOString(),
     verifiedBy: adminUid,
     rejectionReason: reason
   };
+
+  const dateKey = reportId.includes('_') ? reportId.split('_').pop() || reportId : reportId;
+
   try {
-    await update(ref(db, `reports/${userId}/${reportId}`), updates);
+    const paths = await getExistingReportRefs(userId, reportId, dateKey);
+    const promises = paths.map(path => update(ref(db, path), updates));
+    await Promise.allSettled(promises);
   } catch (e) {
     console.warn('Firebase rejectReport error:', e);
   }
+
   const reports = getLocal<DailyReport[]>(STORAGE_KEYS.REPORTS, []);
-  const updated = reports.map(r => r.id === reportId ? { ...r, ...updates } : r);
+  const updated = reports.map(r => r.id === reportId ? { ...r, ...updates, verificationStatus: 'rejected' as const } : r);
   setLocal(STORAGE_KEYS.REPORTS, updated);
 }
 
 /**
- * Requirement 12: If a report is edited, automatically change verificationStatus to 'pending'
+ * Requirement 12: If a report is edited, automatically change status to 'pending'
  */
 export async function updateReportData(
   reportId: string,
@@ -215,34 +468,46 @@ export async function updateReportData(
   const completed = data.completedParcels !== undefined ? data.completedParcels : 0;
   const { rate, totalEarnings } = calculateEarnings(completed, settings);
 
-  const updates: Partial<DailyReport> = {
+  const updates: any = {
     ...data,
     appliedRate: rate,
+    rateApplied: rate,
     earnings: totalEarnings,
-    verificationStatus: 'pending', // AUTOMATICALLY RESETS TO PENDING UPON EDIT
-    verifiedAt: undefined,
-    verifiedBy: undefined,
-    rejectionReason: undefined,
+    earning: totalEarnings,
+    verificationStatus: null,
+    status: 'pending',
+    verifiedAt: null,
+    verifiedBy: null,
+    rejectionReason: null,
     updatedAt: new Date().toISOString()
   };
 
+  const dateKey = reportId.includes('_') ? reportId.split('_').pop() || reportId : reportId;
+
   try {
-    await update(ref(db, `reports/${userId}/${reportId}`), updates);
+    const paths = await getExistingReportRefs(userId, reportId, dateKey);
+    const promises = paths.map(path => update(ref(db, path), updates));
+    await Promise.allSettled(promises);
   } catch (e) {
     console.warn('Firebase updateReportData error:', e);
   }
 
   const reports = getLocal<DailyReport[]>(STORAGE_KEYS.REPORTS, []);
-  const updated = reports.map(r => r.id === reportId ? { ...r, ...updates } : r);
+  const updated = reports.map(r => r.id === reportId ? { ...r, ...updates, verificationStatus: 'pending' as const } : r);
   setLocal(STORAGE_KEYS.REPORTS, updated);
 }
 
 export async function deleteReport(reportId: string, userId: string): Promise<void> {
+  const dateKey = reportId.includes('_') ? reportId.split('_').pop() || reportId : reportId;
+
   try {
-    await remove(ref(db, `reports/${userId}/${reportId}`));
+    const paths = await getExistingReportRefs(userId, reportId, dateKey);
+    const promises = paths.map(path => remove(ref(db, path)));
+    await Promise.allSettled(promises);
   } catch (e) {
     console.warn('Firebase deleteReport error:', e);
   }
+
   const reports = getLocal<DailyReport[]>(STORAGE_KEYS.REPORTS, []);
   setLocal(STORAGE_KEYS.REPORTS, reports.filter(r => r.id !== reportId));
 }

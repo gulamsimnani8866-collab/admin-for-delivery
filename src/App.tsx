@@ -24,7 +24,9 @@ import {
   getAllReports,
   getAllPayments,
   getAuditLogs,
-  getSystemSettings
+  getSystemSettings,
+  subscribeToReports,
+  subscribeToUsers
 } from './services/firebaseService';
 import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings } from './types';
 import { DEFAULT_SETTINGS } from './services/calculationService';
@@ -70,6 +72,18 @@ const MainAppContent: React.FC = () => {
   useEffect(() => {
     if (currentUser) {
       refreshData();
+
+      const unsubReports = subscribeToReports((updatedReports) => {
+        setReports(updatedReports);
+      });
+      const unsubUsers = subscribeToUsers((updatedUsers) => {
+        setUsers(updatedUsers);
+      });
+
+      return () => {
+        unsubReports();
+        unsubUsers();
+      };
     }
   }, [currentUser]);
 

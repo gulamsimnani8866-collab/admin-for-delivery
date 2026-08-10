@@ -21,6 +21,14 @@
         ".write": "auth != null && (auth.uid == $userUid || (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active'))"
       }
     },
+    "dailyReports": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$userUid": {
+        ".read": "auth != null && (auth.uid == $userUid || (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active'))",
+        ".write": "auth != null && (auth.uid == $userUid || (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active'))"
+      }
+    },
     "payments": {
       ".read": "auth != null",
       ".write": "auth != null && (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active')"

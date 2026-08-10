@@ -163,38 +163,43 @@ export const DailyReportsPage: React.FC<DailyReportsPageProps> = ({
                 </tr>
               ) : (
                 filteredReports.map(report => (
-                  <tr key={report.id} className="hover:bg-slate-800/40 transition-colors">
+                  <tr key={report.id} className="hover:bg-[#fbf7ee] transition-colors">
                     <td className="px-3 sm:px-4 py-2.5">
-                      <p className="font-bold text-slate-100 truncate max-w-[150px] sm:max-w-none">{report.userName}</p>
-                      <p className="text-[10px] text-slate-400 font-mono truncate max-w-[150px] sm:max-w-none">{report.userEmail}</p>
+                      <p className="font-bold text-slate-900 truncate max-w-[150px] sm:max-w-none">{report.userName}</p>
+                      <p className="text-[10px] text-slate-500 font-mono truncate max-w-[150px] sm:max-w-none">{report.userEmail}</p>
                     </td>
-                    <td className="px-3 sm:px-4 py-2.5 font-mono tabular-nums text-slate-200">{report.date}</td>
-                    <td className="px-3 sm:px-4 py-2.5 text-slate-300 font-mono tabular-nums">{report.totalParcels}</td>
-                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-emerald-400">{report.completedParcels}</td>
-                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-rose-400">{report.returnParcels}</td>
-                    <td className="px-3 sm:px-4 py-2.5 font-mono tabular-nums text-orange-400">₹{report.appliedRate}</td>
-                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-slate-100">{formatINR(report.earnings)}</td>
+                    <td className="px-3 sm:px-4 py-2.5">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-orange-100/90 border border-orange-300 text-orange-800 font-mono text-xs font-bold tabular-nums shadow-xs">
+                        <Calendar className="w-3 h-3 text-orange-600" />
+                        <span>{report.date}</span>
+                      </span>
+                    </td>
+                    <td className="px-3 sm:px-4 py-2.5 text-slate-900 font-mono tabular-nums font-semibold">{report.totalParcels}</td>
+                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-emerald-600">{report.completedParcels}</td>
+                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-rose-600">{report.returnParcels}</td>
+                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-orange-600">₹{report.appliedRate}</td>
+                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-slate-900">{formatINR(report.earnings)}</td>
                     <td className="px-3 sm:px-4 py-2.5">
                       <StatusBadge status={report.verificationStatus} />
                     </td>
                     <td className="px-3 sm:px-4 py-2.5 text-right space-x-1">
                       <button
                         onClick={() => setVerifyingReport(report)}
-                        className="p-1 rounded-lg bg-slate-800 text-orange-400 hover:bg-orange-500 hover:text-slate-950 transition-colors"
+                        className="p-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-600 hover:text-white border border-orange-200 transition-colors"
                         title="View / Verify Screenshot Proof"
                       >
                         <Eye className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setEditingReport(report)}
-                        className="p-1 rounded-lg bg-slate-800 text-amber-400 hover:bg-amber-500 hover:text-slate-950 transition-colors"
+                        className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white border border-amber-200 transition-colors"
                         title="Edit Report"
                       >
                         <Edit className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDelete(report)}
-                        className="p-1 rounded-lg bg-slate-800 text-rose-400 hover:bg-rose-500 hover:text-slate-950 transition-colors"
+                        className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors"
                         title="Delete Report"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
