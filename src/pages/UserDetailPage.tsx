@@ -86,9 +86,21 @@ export const UserDetailPage: React.FC<UserDetailPageProps> = ({
             <div className="flex items-center space-x-3">
               <h2 className="text-xl font-extrabold text-[#1a1208]">{user.name}</h2>
               <StatusBadge status={user.accountStatus} />
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                user.deliveryPartner === 'Flipkart'
+                  ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                  : user.deliveryPartner === 'Shadowfax'
+                  ? 'bg-orange-100 text-orange-800 border border-orange-200'
+                  : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+              }`}>
+                {user.deliveryPartner || 'Flipkart'}
+              </span>
             </div>
             <p className="text-xs text-slate-600 font-mono mt-1">
-              User ID: <span className="text-orange-600 font-bold">{user.uid}</span> • Email: {user.email} • Mobile: {user.mobile || '-'}
+              User ID: <span className="text-orange-600 font-bold">{user.userId || user.uid}</span>
+              {user.employeeId && <> • Emp ID: <span className="text-slate-900 font-bold">{user.employeeId}</span></>}
+              {user.hubName && <> • Hub: <span className="text-slate-900 font-bold">{user.hubName}</span></>}
+              • Email: {user.email} • Mobile: {user.mobile || '-'}
             </p>
           </div>
         </div>

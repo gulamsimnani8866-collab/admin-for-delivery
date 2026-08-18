@@ -58,48 +58,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         {pendingVerificationCount > 0 && (
           <button
             onClick={() => onNavigate('pending-verification')}
-            className="px-3 sm:px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] sm:text-xs font-bold flex items-center justify-center space-x-2 animate-pulse hover:bg-amber-500/30 transition-colors shrink-0"
+            className="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-[11px] sm:text-xs font-bold flex items-center justify-center space-x-2 animate-pulse hover:opacity-90 transition-all shadow-md shadow-orange-500/20 shrink-0"
           >
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{pendingVerificationCount} Reports Awaiting Verification</span>
+            <AlertCircle className="w-4 h-4 shrink-0 text-white" />
+            <span className="font-extrabold text-white">{pendingVerificationCount} Reports Awaiting Verification</span>
           </button>
         )}
       </div>
 
-      {/* 9 Requirement Summary Cards Grid */}
+      {/* 9 Summary Cards Grid in Requested Order */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-4">
-        <StatCard
-          title="Total Users"
-          value={totalUsers}
-          subtitle="Registered delivery partners"
-          icon={Users}
-          color="indigo"
-          onClick={() => onNavigate('users')}
-        />
-        <StatCard
-          title="Active Users"
-          value={activeUsers}
-          subtitle="Authorized active partners"
-          icon={UserCheck}
-          color="emerald"
-          onClick={() => onNavigate('users')}
-        />
-        <StatCard
-          title="Disabled Users"
-          value={disabledUsers}
-          subtitle="Access restricted accounts"
-          icon={UserX}
-          color="rose"
-          onClick={() => onNavigate('users')}
-        />
-        <StatCard
-          title="Today's Reports"
-          value={todaysReports}
-          subtitle={`Submitted on ${todayStr}`}
-          icon={FileSpreadsheet}
-          color="cyan"
-          onClick={() => onNavigate('daily-reports')}
-        />
+        {/* 1. Pending Verification */}
         <StatCard
           title="Pending Verification"
           value={pendingVerificationCount}
@@ -108,6 +77,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           color="amber"
           onClick={() => onNavigate('pending-verification')}
         />
+
+        {/* 2. Today's Reports */}
+        <StatCard
+          title="Today's Reports"
+          value={todaysReports}
+          subtitle={`Submitted on ${todayStr}`}
+          icon={FileSpreadsheet}
+          color="cyan"
+          onClick={() => onNavigate('daily-reports')}
+        />
+
+        {/* 3. Verified Reports */}
         <StatCard
           title="Verified Reports"
           value={verifiedReportsCount}
@@ -116,6 +97,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           color="emerald"
           onClick={() => onNavigate('daily-reports')}
         />
+
+        {/* 4. Period Verified Earnings */}
         <StatCard
           title="Period Verified Earnings"
           value={formatINR(currentPeriodEarnings)}
@@ -124,6 +107,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           color="purple"
           onClick={() => onNavigate('earnings')}
         />
+
+        {/* 5. Pending Payments */}
         <StatCard
           title="Pending Payments"
           value={pendingPaymentsCount}
@@ -132,6 +117,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           color="amber"
           onClick={() => onNavigate('payments')}
         />
+
+        {/* 6. Paid Payments */}
         <StatCard
           title="Paid Payments"
           value={paidPaymentsCount}
@@ -139,6 +126,36 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           icon={CreditCard}
           color="emerald"
           onClick={() => onNavigate('payments')}
+        />
+
+        {/* 7. Total Users */}
+        <StatCard
+          title="Total Users"
+          value={totalUsers}
+          subtitle="Registered delivery partners"
+          icon={Users}
+          color="indigo"
+          onClick={() => onNavigate('users')}
+        />
+
+        {/* 8. Active Users */}
+        <StatCard
+          title="Active Users"
+          value={activeUsers}
+          subtitle="Authorized active partners"
+          icon={UserCheck}
+          color="emerald"
+          onClick={() => onNavigate('users')}
+        />
+
+        {/* 9. Disabled Users */}
+        <StatCard
+          title="Disabled Users"
+          value={disabledUsers}
+          subtitle="Access restricted accounts"
+          icon={UserX}
+          color="rose"
+          onClick={() => onNavigate('users')}
         />
       </div>
 

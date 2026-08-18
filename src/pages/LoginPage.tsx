@@ -79,7 +79,7 @@ export const LoginPage: React.FC = () => {
                   setIdentityInput(e.target.value);
                   if (activeError) setLocalError(null);
                 }}
-                placeholder="e.g. 100001389287 or admin@yourdomain.com"
+                placeholder="Enter Email Id or User id"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-input text-xs font-mono"
               />
             </div>

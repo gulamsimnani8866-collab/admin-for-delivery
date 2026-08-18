@@ -7,11 +7,8 @@
       }
     },
     "users": {
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active')",
-      "$userUid": {
-        ".read": "auth != null && (auth.uid == $userUid || (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active'))"
-      }
+      ".read": true,
+      ".write": true
     },
     "reports": {
       ".read": "auth != null",

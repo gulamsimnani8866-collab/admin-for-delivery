@@ -17,10 +17,14 @@ export interface AdminProfile {
 export interface UserProfile {
   uid: string;
   email: string;
+  password?: string; // Stored for simple direct Realtime DB lookup authentication in user panel
   userId?: string; // Custom numeric or alphanumeric User ID (e.g. 100001389287)
+  employeeId?: string; // Employee ID
   displayIdentity?: string;
   name: string;
   mobile: string;
+  hubName?: string; // Hub Name
+  deliveryPartner?: 'Flipkart' | 'Shadowfax' | 'Delhivery' | string; // Delivery Partner name
   role: 'user';
   accountStatus: AccountStatus;
   createdAt: string;

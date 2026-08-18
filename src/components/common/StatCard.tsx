@@ -25,40 +25,46 @@ export const StatCard: React.FC<StatCardProps> = ({
 }) => {
   const colorMap = {
     cyan: {
-      bg: 'from-orange-500/10 to-amber-500/5',
-      iconBg: 'bg-orange-50 text-orange-600 border-orange-200',
-      border: 'hover:border-orange-400',
-      text: 'text-orange-600'
+      bg: 'from-sky-500/10 to-blue-500/5',
+      iconBg: 'bg-sky-50 text-sky-600 border-sky-200',
+      border: 'hover:border-sky-400',
+      text: 'text-sky-600',
+      titleText: 'text-sky-800'
     },
     emerald: {
       bg: 'from-emerald-500/10 to-teal-500/5',
       iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200',
       border: 'hover:border-emerald-400',
-      text: 'text-emerald-600'
+      text: 'text-emerald-600',
+      titleText: 'text-emerald-800'
     },
     amber: {
       bg: 'from-amber-500/10 to-yellow-500/5',
       iconBg: 'bg-amber-50 text-amber-600 border-amber-200',
       border: 'hover:border-amber-400',
-      text: 'text-amber-600'
+      text: 'text-amber-600',
+      titleText: 'text-amber-800'
     },
     indigo: {
       bg: 'from-indigo-500/10 to-violet-500/5',
       iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200',
       border: 'hover:border-indigo-400',
-      text: 'text-indigo-600'
+      text: 'text-indigo-600',
+      titleText: 'text-indigo-800'
     },
     purple: {
       bg: 'from-purple-500/10 to-pink-500/5',
       iconBg: 'bg-purple-50 text-purple-600 border-purple-200',
       border: 'hover:border-purple-400',
-      text: 'text-purple-600'
+      text: 'text-purple-600',
+      titleText: 'text-purple-800'
     },
     rose: {
       bg: 'from-rose-500/10 to-red-500/5',
       iconBg: 'bg-rose-50 text-rose-600 border-rose-200',
       border: 'hover:border-rose-400',
-      text: 'text-rose-600'
+      text: 'text-rose-600',
+      titleText: 'text-rose-800'
     }
   };
 
@@ -73,7 +79,7 @@ export const StatCard: React.FC<StatCardProps> = ({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] sm:text-xs font-bold text-slate-600 uppercase tracking-wider truncate">{title}</p>
+          <p className={`text-[11px] sm:text-xs font-black uppercase tracking-wider truncate ${activeColor.titleText}`}>{title}</p>
           <h3 className="text-lg sm:text-2xl font-extrabold text-[#1a1208] mt-1 sm:mt-1.5 tracking-tight font-mono tabular-nums truncate">{value}</h3>
           {subtitle && <p className="text-[10px] sm:text-xs text-slate-500 mt-1 truncate">{subtitle}</p>}
         </div>

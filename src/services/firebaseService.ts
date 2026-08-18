@@ -107,6 +107,9 @@ export async function updateSystemSettings(settings: SystemSettings, adminUid: s
 /* ========================================================================
    USER MANAGEMENT (/users/{uid})
    ======================================================================== */
+/* ========================================================================
+   USER MANAGEMENT (/users/{uid})
+   ======================================================================== */
 export async function getAllUsers(): Promise<UserProfile[]> {
   try {
     const usersMap: Record<string, UserProfile> = {};
@@ -120,9 +123,15 @@ export async function getAllUsers(): Promise<UserProfile[]> {
           const key = u.uid || u.userId || u.id;
           usersMap[key] = {
             uid: key,
+            userId: u.userId || key,
+            employeeId: u.employeeId || u.userId || key,
+            displayIdentity: u.displayIdentity || u.userId || key,
             email: u.email || `${key.substring(0, 8)}@partner.com`,
             name: u.name || u.userName || `Partner (${key.substring(0, 6)})`,
             mobile: u.mobile || u.phone || '',
+            password: u.password || '',
+            hubName: u.hubName || '',
+            deliveryPartner: u.deliveryPartner || u.companyName || u.deliveryPartnerCompany || 'Flipkart',
             role: 'user',
             accountStatus: u.accountStatus || u.status || 'active',
             createdAt: u.createdAt || new Date().toISOString()
@@ -137,6 +146,7 @@ export async function getAllUsers(): Promise<UserProfile[]> {
       if (r.userId && !usersMap[r.userId]) {
         usersMap[r.userId] = {
           uid: r.userId,
+          userId: r.userId,
           email: r.userEmail || `${r.userId.substring(0, 8)}@partner.com`,
           name: r.userName || `Partner (${r.userId.substring(0, 6)})`,
           mobile: '',
@@ -166,26 +176,92 @@ export async function getAllUsers(): Promise<UserProfile[]> {
   }
 }
 
+export function sanitizeDbKey(key: string): string {
+  if (!key) return `usr_${Date.now()}`;
+  return String(key).trim().replace(/[.#$[\]]/g, '_');
+}
+
 export async function createUserProfile(user: UserProfile): Promise<void> {
+  const rawKey = user.userId || user.uid || `usr_${Date.now()}`;
+  const dbKey = sanitizeDbKey(rawKey);
+
+  const profileToSave: UserProfile = {
+    ...user,
+    uid: dbKey,
+    userId: user.userId || dbKey
+  };
+
   try {
-    await set(ref(db, `users/${user.uid}`), user);
-  } catch (e) {
-    console.warn('Firebase createUserProfile error:', e);
+    await set(ref(db, `users/${dbKey}`), profileToSave);
+  } catch (e: any) {
+    console.error('Firebase createUserProfile error:', e);
+    throw new Error(e?.message || 'Failed to save user in Firebase database.');
   }
+
   const users = getLocal<UserProfile[]>(STORAGE_KEYS.USERS, []);
-  const updated = [user, ...users.filter(u => u.uid !== user.uid)];
+  const updated = [profileToSave, ...users.filter(u => u.uid !== dbKey && u.userId !== profileToSave.userId)];
   setLocal(STORAGE_KEYS.USERS, updated);
 }
 
 export async function updateUserProfile(uid: string, updates: Partial<UserProfile>): Promise<void> {
+  const dbKey = sanitizeDbKey(uid);
   try {
-    await update(ref(db, `users/${uid}`), updates);
-  } catch (e) {
-    console.warn('Firebase updateUserProfile error:', e);
+    await update(ref(db, `users/${dbKey}`), updates);
+  } catch (e: any) {
+    console.error('Firebase updateUserProfile error:', e);
+    throw new Error(e?.message || 'Failed to update user in Firebase database.');
   }
+
   const users = getLocal<UserProfile[]>(STORAGE_KEYS.USERS, []);
-  const updated = users.map(u => u.uid === uid ? { ...u, ...updates } : u);
+  const updated = users.map(u => (u.uid === dbKey || u.userId === uid || u.uid === uid) ? { ...u, ...updates } : u);
   setLocal(STORAGE_KEYS.USERS, updated);
+}
+
+/**
+ * Requirement: Simple direct Realtime Database user authentication helper for user panel.
+ * Reads /users/{userId} directly from Firebase Realtime Database and checks entered password.
+ */
+export async function verifyUserLogin(userId: string, pass: string): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
+  try {
+    const cleanId = userId.trim();
+    if (!cleanId || !pass) {
+      return { success: false, message: 'Please enter both User ID and Password.' };
+    }
+
+    const dbKey = sanitizeDbKey(cleanId);
+    const snapshot = await get(ref(db, `users/${dbKey}`));
+
+    let userVal: UserProfile | null = snapshot.exists() ? (snapshot.val() as UserProfile) : null;
+
+    // Fallback search across all /users if direct key lookup misses
+    if (!userVal) {
+      const allUsersSnap = await get(ref(db, 'users'));
+      if (allUsersSnap.exists()) {
+        const val = allUsersSnap.val();
+        const found = Object.values(val).find((u: any) =>
+          u && (u.userId === cleanId || u.uid === cleanId || u.email === cleanId || u.employeeId === cleanId)
+        ) as UserProfile | undefined;
+        if (found) userVal = found;
+      }
+    }
+
+    if (!userVal) {
+      return { success: false, message: 'Invalid User ID or User account not found.' };
+    }
+
+    if (userVal.accountStatus === 'disabled') {
+      return { success: false, message: 'Account is disabled. Contact Admin.' };
+    }
+
+    if (userVal.password && userVal.password !== pass) {
+      return { success: false, message: 'Invalid Password. Please check your credentials.' };
+    }
+
+    return { success: true, user: userVal };
+  } catch (e: any) {
+    console.error('verifyUserLogin error:', e);
+    return { success: false, message: e.message || 'Database access error.' };
+  }
 }
 
 export async function toggleUserStatus(uid: string, status: 'active' | 'disabled'): Promise<void> {

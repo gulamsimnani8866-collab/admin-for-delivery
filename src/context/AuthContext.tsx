@@ -96,9 +96,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setError(null);
 
     try {
-      // Authenticate directly with Firebase Authentication
+      // Authenticate directly with Firebase Authentication.
+      // Do NOT set loading = false on success here; onAuthStateChanged will handle profile verification
+      // and transition loading to false once currentUser and adminProfile are set.
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (err: any) {
+      setLoading(false);
       console.error('Firebase Auth Login Error Code:', err.code, err.message);
       let msg = 'Invalid credentials or unauthorized account.';
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
@@ -116,8 +119,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setError(msg);
       throw new Error(msg);
-    } finally {
-      setLoading(false);
     }
   };
 

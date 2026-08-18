@@ -91,6 +91,9 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
       (u.name && u.name.toLowerCase().includes(q)) ||
       (u.email && u.email.toLowerCase().includes(q)) ||
       (u.userId && u.userId.toLowerCase().includes(q)) ||
+      (u.employeeId && u.employeeId.toLowerCase().includes(q)) ||
+      (u.hubName && u.hubName.toLowerCase().includes(q)) ||
+      (u.deliveryPartner && u.deliveryPartner.toLowerCase().includes(q)) ||
       (u.displayIdentity && u.displayIdentity.toLowerCase().includes(q)) ||
       (u.mobile && u.mobile.includes(q)) ||
       (u.uid && u.uid.toLowerCase().includes(q));
@@ -101,7 +104,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="p-3 rounded-xl bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-semibold animate-fadeIn">
+        <div className="p-3 rounded-xl bg-orange-100 border border-orange-200 text-orange-900 text-xs font-bold animate-fadeIn shadow-sm">
           {toastMessage}
         </div>
       )}
@@ -144,89 +147,135 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
             <thead className="bg-[#fcf9f2] border-b border-[#e6dcce] text-slate-700 font-bold uppercase text-[10px] tracking-wider">
               <tr>
                 <th className="px-3 sm:px-4 py-3">User Identity</th>
+                <th className="px-3 sm:px-4 py-3">Partner & Hub</th>
                 <th className="px-3 sm:px-4 py-3">Email</th>
                 <th className="px-3 sm:px-4 py-3">Mobile</th>
                 <th className="px-3 sm:px-4 py-3">Status</th>
-                <th className="px-3 sm:px-4 py-3">Created</th>
-                <th className="px-3 sm:px-4 py-3">Reports</th>
+                <th className="px-3 sm:px-4 py-3">Work Days</th>
                 <th className="px-3 sm:px-4 py-3">Parcels</th>
                 <th className="px-3 sm:px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-slate-200/80">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={8} className="px-4 py-8 text-center text-slate-500 font-medium">
                     No delivery partner accounts match the specified criteria.
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map(user => (
-                  <tr key={user.uid} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="px-3 sm:px-4 py-2.5 font-medium">
-                      <div className="flex items-center space-x-2.5">
-                        <div className="w-7 h-7 rounded-full bg-[#241b10] border border-orange-500/30 flex items-center justify-center font-bold text-orange-400 text-xs shrink-0">
-                          {getInitials(user.name || user.userId || user.email)}
+                filteredUsers.map(user => {
+                  const uReports = (reports || []).filter(r => r && (r.userId === user.uid || r.userEmail === user.email));
+                  const totalDaysWork = uReports.length || user.totalReports || 0;
+                  const verifiedDaysWork = uReports.filter(r => r.verificationStatus === 'verified').length || user.verifiedReports || 0;
+
+                  const completedParcels = uReports.reduce((acc, r) => acc + (r.completedParcels || 0), 0) || user.totalCompletedParcels || 0;
+                  const totalParcelsCount = uReports.reduce((acc, r) => acc + (r.totalParcels || 0), 0) || (completedParcels + (user.totalReturns || 0));
+
+                  return (
+                    <tr key={user.uid} className="hover:bg-amber-50/50 transition-colors">
+                      {/* 1. User Identity */}
+                      <td className="px-3 sm:px-4 py-3 font-medium">
+                        <div className="flex items-center space-x-2.5">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-orange-500 to-amber-600 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-sm">
+                            {getInitials(user.name || user.userId || user.email)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-slate-900 font-extrabold truncate">{user.name || 'Unnamed User'}</p>
+                            <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
+                              <span>ID: {user.userId || user.displayIdentity || user.email}</span>
+                              {user.employeeId && <span className="text-orange-600 font-semibold">• Emp: {user.employeeId}</span>}
+                            </div>
+                            <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                              Activated: {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-'}
+                            </p>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-slate-100 font-bold truncate">{user.name || 'Unnamed User'}</p>
-                          <p className="text-[10px] text-orange-400 font-mono tabular-nums truncate">ID: {user.userId || user.displayIdentity || user.email}</p>
+                      </td>
+
+                      {/* 2. Partner & Hub */}
+                      <td className="px-3 sm:px-4 py-3">
+                        <div className="flex flex-col">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black w-max ${
+                            user.deliveryPartner === 'Flipkart'
+                              ? 'bg-blue-100 text-blue-900 border border-blue-200'
+                              : user.deliveryPartner === 'Shadowfax'
+                              ? 'bg-orange-100 text-orange-900 border border-orange-200'
+                              : 'bg-emerald-100 text-emerald-900 border border-emerald-200'
+                          }`}>
+                            {user.deliveryPartner || 'Flipkart'}
+                          </span>
+                          <span className="text-[11px] text-slate-600 font-semibold mt-0.5">
+                            {user.hubName || 'Central Hub'}
+                          </span>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-3 sm:px-4 py-2.5 font-mono text-slate-300">
-                      {user.email}
-                    </td>
-                    <td className="px-3 sm:px-4 py-2.5 text-slate-300 font-mono tabular-nums">{user.mobile || '-'}</td>
-                    <td className="px-3 sm:px-4 py-2.5">
-                      <StatusBadge status={user.accountStatus} />
-                    </td>
-                    <td className="px-3 sm:px-4 py-2.5 text-slate-400 font-mono tabular-nums">
-                      {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-'}
-                    </td>
-                    <td className="px-3 sm:px-4 py-2.5 text-slate-300 font-mono tabular-nums">
-                      <span className="font-bold text-orange-400">{user.totalReports || 0}</span>
-                      <span className="text-[10px] text-slate-500"> ({user.verifiedReports || 0})</span>
-                    </td>
-                    <td className="px-3 sm:px-4 py-2.5 font-bold font-mono tabular-nums text-emerald-400">
-                      {user.totalCompletedParcels || 0}
-                    </td>
-                    <td className="px-3 sm:px-4 py-2.5 text-right space-x-1">
-                      <button
-                        onClick={() => onSelectUserForDetail(user)}
-                        className="p-1 rounded-lg bg-slate-800 text-orange-400 hover:bg-orange-500 hover:text-slate-950 transition-colors"
-                        title="View Profile"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => setEditingUser(user)}
-                        className="p-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
-                        title="Edit Details"
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleResetPassword(user)}
-                        className="p-1 rounded-lg bg-slate-800 text-amber-400 hover:bg-amber-500 hover:text-slate-950 transition-colors"
-                        title="Reset Password"
-                      >
-                        <KeyRound className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleToggleStatus(user)}
-                        className={`p-1 rounded-lg transition-colors ${
-                          user.accountStatus === 'active'
-                            ? 'bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-slate-950'
-                            : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950'
-                        }`}
-                        title={user.accountStatus === 'active' ? 'Disable Account' : 'Enable Account'}
-                      >
-                        {user.accountStatus === 'active' ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+
+                      {/* 3. Email */}
+                      <td className="px-3 sm:px-4 py-3 font-mono text-xs text-slate-800 font-medium">
+                        {user.email}
+                      </td>
+
+                      {/* 4. Mobile */}
+                      <td className="px-3 sm:px-4 py-3 text-slate-800 font-mono tabular-nums font-medium">
+                        {user.mobile || '-'}
+                      </td>
+
+                      {/* 5. Status */}
+                      <td className="px-3 sm:px-4 py-3">
+                        <StatusBadge status={user.accountStatus} />
+                      </td>
+
+                      {/* 6. Work Days */}
+                      <td className="px-3 sm:px-4 py-3 font-mono tabular-nums">
+                        <span className="font-extrabold text-orange-600 text-xs">{totalDaysWork} Days</span>
+                        <span className="text-[10px] text-slate-500 font-medium"> ({verifiedDaysWork} Verified)</span>
+                      </td>
+
+                      {/* 7. Parcels (Completed & Total Parcels) */}
+                      <td className="px-3 sm:px-4 py-3 font-mono tabular-nums">
+                        <span className="font-extrabold text-emerald-700 text-xs">{completedParcels}</span>
+                        <span className="text-[11px] font-semibold text-slate-600"> ({totalParcelsCount} Total)</span>
+                      </td>
+
+                      {/* 8. Actions */}
+                      <td className="px-3 sm:px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          onClick={() => onSelectUserForDetail(user)}
+                          className="p-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white transition-colors border border-orange-200"
+                          title="View Profile"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setEditingUser(user)}
+                          className="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors border border-slate-200"
+                          title="Edit Details"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleResetPassword(user)}
+                          className="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-500 hover:text-white transition-colors border border-amber-200"
+                          title="Reset Password"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(user)}
+                          className={`p-1.5 rounded-lg transition-colors border ${
+                            user.accountStatus === 'active'
+                              ? 'bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border-rose-200'
+                              : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border-emerald-200'
+                          }`}
+                          title={user.accountStatus === 'active' ? 'Disable Account' : 'Enable Account'}
+                        >
+                          {user.accountStatus === 'active' ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
