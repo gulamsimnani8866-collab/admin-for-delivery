@@ -29,7 +29,8 @@ export const PaymentStatusModal: React.FC<PaymentStatusModalProps> = ({
 
   useEffect(() => {
     if (payment) {
-      setStatus(payment.status || 'pending');
+      const st = payment.status === 'completed' ? 'paid' : (payment.status || 'pending');
+      setStatus(st as PaymentStatus);
       setPaymentReference(payment.paymentReference || '');
       setPaymentMethod(payment.paymentMethod || 'UPI Direct');
       setNotes(payment.notes || '');

@@ -1,7 +1,9 @@
 import { ref, get, set, update, remove, push, onValue } from 'firebase/database';
-import { db } from '../config/firebase';
-import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings, AdminProfile, VerificationStatus } from '../types';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { app, db } from '../config/firebase';
+import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings, AdminProfile, VerificationStatus, PaymentInfo, AdminPaymentInput } from '../types';
 import { DEFAULT_SETTINGS, calculateEarnings, getPeriodKeyForDate } from './calculationService';
+
 
 // Local storage backup keys
 const STORAGE_KEYS = {
@@ -591,6 +593,108 @@ export async function deleteReport(reportId: string, userId: string): Promise<vo
 /* ========================================================================
    PAYMENTS MANAGEMENT (/payments/{userId}/{periodKey})
    ======================================================================== */
+
+/**
+ * Upload screenshot to Cloudinary using unsigned upload preset
+ * Cloud Name: qdrawmyb
+ * Upload Preset: delivery_screenshots
+ */
+export async function uploadToCloudinary(file: File): Promise<string> {
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'qdrawmyb';
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'delivery_screenshots';
+  const url = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', uploadPreset);
+
+  const response = await fetch(url, {
+    method: 'POST',
+    body: formData
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData?.error?.message || `Cloudinary upload failed with status ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.secure_url || data.url;
+}
+
+export async function submitAdminPayment(input: AdminPaymentInput): Promise<PaymentInfo> {
+  let proofUrl = '';
+
+  if (input.proofFile) {
+    try {
+      // 1. Primary: Upload to Cloudinary (qdrawmyb / delivery_screenshots)
+      proofUrl = await uploadToCloudinary(input.proofFile);
+    } catch (cloudinaryErr) {
+      console.warn('Cloudinary upload notice, attempting Firebase Storage fallback:', cloudinaryErr);
+      try {
+        // 2. Fallback: Upload to Firebase Storage
+        const storage = getStorage(app);
+        const fileRef = storageRef(storage, `payment_proofs/${input.uid}/${input.cycleId}_${Date.now()}`);
+        await uploadBytes(fileRef, input.proofFile);
+        proofUrl = await getDownloadURL(fileRef);
+      } catch (storageErr) {
+        console.error('Firebase Storage upload error:', storageErr);
+        throw new Error('Failed to upload payment proof screenshot to Cloudinary or Firebase Storage.');
+      }
+    }
+  }
+
+  const paymentPayload: PaymentInfo = {
+    cycleId: input.cycleId,
+    uid: input.uid,
+    paidAmount: Number(input.paidAmount) || 0,
+    paymentDate: input.paymentDate,
+    paymentMethod: input.paymentMethod,
+    transactionId: input.transactionId,
+    paymentProofUrl: proofUrl || undefined,
+    paymentStatus: 'completed',
+    updatedAt: new Date().toISOString(),
+    updatedBy: input.adminId
+  };
+
+  // Write payload to Realtime Database path /payments/{uid}/{cycleId}
+  const paymentDbRef = ref(db, `payments/${input.uid}/${input.cycleId}`);
+  await set(paymentDbRef, paymentPayload);
+
+  // Update local cache
+  const payments = getLocal<PaymentRecord[]>(STORAGE_KEYS.PAYMENTS, []);
+  const existingIdx = payments.findIndex(p => p.userId === input.uid && (p.periodKey === input.cycleId || p.id === `pay_${input.uid}_${input.cycleId}`));
+  const rec: PaymentRecord = {
+    id: `pay_${input.uid}_${input.cycleId}`,
+    userId: input.uid,
+    userName: 'Partner',
+    userEmail: '',
+    periodKey: input.cycleId,
+    periodName: input.cycleId,
+    completedParcels: 0,
+    totalEarnings: input.paidAmount,
+    paidAmount: input.paidAmount,
+    status: 'completed',
+    paymentStatus: 'completed',
+    paymentDate: input.paymentDate,
+    paymentReference: input.transactionId,
+    transactionId: input.transactionId,
+    paymentMethod: input.paymentMethod,
+    paymentProofUrl: proofUrl || undefined,
+    updatedAt: paymentPayload.updatedAt,
+    updatedBy: paymentPayload.updatedBy
+  };
+
+  if (existingIdx >= 0) {
+    payments[existingIdx] = { ...payments[existingIdx], ...rec };
+  } else {
+    payments.push(rec);
+  }
+  setLocal(STORAGE_KEYS.PAYMENTS, payments);
+
+  return paymentPayload;
+}
+
 export async function getAllPayments(): Promise<PaymentRecord[]> {
   try {
     const snapshot = await get(ref(db, 'payments'));
@@ -598,11 +702,43 @@ export async function getAllPayments(): Promise<PaymentRecord[]> {
       const val = snapshot.val();
       const list: PaymentRecord[] = [];
       Object.keys(val).forEach(uKey => {
-        Object.values(val[uKey] || {}).forEach((p: any) => list.push(p));
+        const userObj = val[uKey];
+        if (userObj && typeof userObj === 'object') {
+          Object.keys(userObj).forEach(pKey => {
+            const p = userObj[pKey];
+            if (p && typeof p === 'object') {
+              const paidAmt = p.paidAmount !== undefined ? p.paidAmount : (p.totalEarnings || 0);
+              const status = p.paymentStatus || p.status || 'pending';
+              const transactionId = p.transactionId || p.paymentReference || '';
+              const paymentProofUrl = p.paymentProofUrl || p.proofUrl || p.screenshotUrl || '';
+              list.push({
+                id: p.id || `pay_${uKey}_${pKey}`,
+                userId: p.uid || uKey,
+                userName: p.userName || 'Delivery User',
+                userEmail: p.userEmail || '',
+                periodKey: p.cycleId || pKey,
+                periodName: p.periodName || p.cycleId || pKey,
+                completedParcels: p.completedParcels || 0,
+                totalEarnings: p.totalEarnings || paidAmt,
+                paidAmount: paidAmt,
+                status: status,
+                paymentStatus: status,
+                paymentDate: p.paymentDate || null,
+                paymentReference: transactionId,
+                transactionId: transactionId,
+                paymentMethod: p.paymentMethod || null,
+                paymentProofUrl: paymentProofUrl || null,
+                notes: p.notes || '',
+                updatedAt: p.updatedAt || new Date().toISOString(),
+                updatedBy: p.updatedBy || 'admin'
+              });
+            }
+          });
+        }
       });
       return list;
     }
-    return [];
+    return getLocal<PaymentRecord[]>(STORAGE_KEYS.PAYMENTS, []);
   } catch (e) {
     console.warn('Firebase getAllPayments error:', e);
     return getLocal<PaymentRecord[]>(STORAGE_KEYS.PAYMENTS, []);
@@ -649,6 +785,7 @@ export async function updatePaymentStatus(
   }
   setLocal(STORAGE_KEYS.PAYMENTS, payments);
 }
+
 
 /* ========================================================================
    AUDIT LOGS (/auditLogs/{logId})

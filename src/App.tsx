@@ -186,6 +186,7 @@ const MainAppContent: React.FC = () => {
                 <PaymentsPage
                   payments={payments}
                   users={users}
+                  reports={reports}
                   onRefresh={refreshData}
                   searchQuery={searchQuery}
                 />

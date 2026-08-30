@@ -1,7 +1,7 @@
 export type UserRole = 'admin' | 'user';
 export type AccountStatus = 'active' | 'disabled';
 export type VerificationStatus = 'pending' | 'verified' | 'rejected';
-export type PaymentStatus = 'pending' | 'approved' | 'paid';
+export type PaymentStatus = 'pending' | 'approved' | 'paid' | 'completed' | 'processing';
 
 export interface AdminProfile {
   uid: string;
@@ -82,6 +82,30 @@ export interface PeriodSummary {
   paymentReference?: string | null;
 }
 
+export interface PaymentInfo {
+  cycleId: string;           // e.g. "cycle_2026_08_A" or "2026-08-P1"
+  uid: string;               // Delivery Boy User ID
+  paidAmount: number;        // e.g. 19276
+  paymentDate: string;       // Formatted DD-MM-YYYY, e.g. "15-08-2026"
+  paymentMethod: 'UPI' | 'Bank Transfer' | 'Cash' | string;
+  transactionId: string;     // UTR / Transaction Ref ID, e.g. "123456789012"
+  paymentProofUrl?: string;  // Cloudinary secure URL or Storage URL for uploaded screenshot
+  paymentStatus: 'completed' | 'pending' | 'processing';
+  updatedAt: string;         // ISO String timestamp
+  updatedBy: string;         // Admin User ID / Email
+}
+
+export interface AdminPaymentInput {
+  uid: string;
+  cycleId: string;
+  paidAmount: number;
+  paymentDate: string;
+  paymentMethod: 'UPI' | 'Bank Transfer' | 'Cash' | string;
+  transactionId: string;
+  proofFile?: File;
+  adminId: string;
+}
+
 export interface PaymentRecord {
   id: string;
   userId: string;
@@ -91,14 +115,19 @@ export interface PaymentRecord {
   periodName: string; // e.g. "Aug 1 - Aug 15, 2026"
   completedParcels: number;
   totalEarnings: number;
-  status: PaymentStatus;
+  paidAmount?: number;
+  status: PaymentStatus | 'completed' | 'processing';
+  paymentStatus?: 'completed' | 'pending' | 'processing';
   paymentDate?: string | null;
   paymentReference?: string | null;
+  transactionId?: string | null;
   paymentMethod?: string | null;
+  paymentProofUrl?: string | null;
   notes?: string;
   updatedAt: string;
   updatedBy: string;
 }
+
 
 export interface AuditLog {
   id: string;

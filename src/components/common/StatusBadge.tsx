@@ -1,7 +1,7 @@
 import React from 'react';
 import { AccountStatus, VerificationStatus, PaymentStatus } from '../../types';
 
-type BadgeType = AccountStatus | VerificationStatus | PaymentStatus;
+type BadgeType = AccountStatus | VerificationStatus | PaymentStatus | 'completed' | 'processing';
 
 interface StatusBadgeProps {
   status: BadgeType;
@@ -14,9 +14,11 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
       case 'active':
       case 'verified':
       case 'paid':
+      case 'completed':
         return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
       case 'pending':
       case 'approved':
+      case 'processing':
         return 'bg-amber-100 text-amber-800 border-amber-300 font-bold';
       case 'disabled':
       case 'rejected':
@@ -33,8 +35,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
       className={`inline-flex items-center gap-1.5 rounded-full border capitalize ${padding} ${getStyles()}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${
-        status === 'active' || status === 'verified' || status === 'paid' ? 'bg-emerald-600 animate-pulse' :
-        status === 'pending' || status === 'approved' ? 'bg-amber-600' : 'bg-rose-600'
+        status === 'active' || status === 'verified' || status === 'paid' || status === 'completed' ? 'bg-emerald-600 animate-pulse' :
+        status === 'pending' || status === 'approved' || status === 'processing' ? 'bg-amber-600' : 'bg-rose-600'
       }`} />
       {status}
     </span>
