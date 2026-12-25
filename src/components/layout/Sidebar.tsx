@@ -58,7 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: pendingCount > 0 ? pendingCount : null
     },
     { id: 'period-reports', label: '15-Day Reports', icon: CalendarDays },
-    { id: 'earnings', label: 'Earnings', icon: TrendingUp },
+    { id: 'earnings', label: 'Profit and Loss', icon: TrendingUp },
     { id: 'payments', label: 'Payments', icon: CreditCard },
     { id: 'audit-logs', label: 'Audit Logs', icon: History },
     { id: 'system-settings', label: 'System Settings', icon: Settings },

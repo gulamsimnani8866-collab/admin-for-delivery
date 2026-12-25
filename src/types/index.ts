@@ -129,6 +129,40 @@ export interface PaymentRecord {
 }
 
 
+export interface BillingCycleEmployeeRow {
+  id: string;
+  name: string;
+  parcelsDelivered: number;
+  rate: string;              // e.g. "16" (auto-calc) or "16,17" (manual paid amount)
+  paidAmount: number;
+  dontPay: boolean;          // true = payout issue / held back from DB Paid Total
+}
+
+export interface ProfitLossCycle {
+  id: string;
+  periodKey: string;         // e.g. "2026-12-P1"
+  billingPeriod: string;     // e.g. "01 to 15 Dec 2026"
+  paymentDate: string;       // YYYY-MM-DD
+  employees: number;
+  companyParcels: number;
+  dbParcels: number;
+  missingParcels: number;    // companyParcels - dbParcels
+  companyRate?: number;      // optional per-parcel rate helper
+  grossWithTds: number;
+  tdsAmount: number;         // round2(grossWithTds * 0.02)
+  netPayment: number;        // round2(grossWithTds - tdsAmount)
+  dbPaidTotal: number;
+  heldPayoutTotal?: number;  // sum of "Don't Pay" employee rows (unpaid / kept as extra)
+  manualLossExtra?: number;  // optional manual adjustment (negative = loss, positive = extra)
+  lossExtra: number;         // heldPayoutTotal + manualLossExtra (auto-calculated)
+  netProfit: number;         // round2(netPayment - dbPaidTotal + lossExtra)
+  employeeRows?: BillingCycleEmployeeRow[];
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
 export interface AuditLog {
   id: string;
   adminUid: string;
@@ -145,7 +179,10 @@ export interface AuditLog {
     | 'REPORT_EDITED'
     | 'REPORT_DELETED'
     | 'PAYMENT_STATUS_CHANGED'
-    | 'SETTINGS_UPDATED';
+    | 'SETTINGS_UPDATED'
+    | 'PROFIT_LOSS_CYCLE_CREATED'
+    | 'PROFIT_LOSS_CYCLE_UPDATED'
+    | 'PROFIT_LOSS_CYCLE_DELETED';
   targetId?: string;
   targetName?: string;
   timestamp: string;

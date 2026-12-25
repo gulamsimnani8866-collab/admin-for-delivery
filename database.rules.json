@@ -37,6 +37,10 @@
     "systemSettings": {
       ".read": "auth != null",
       ".write": "auth != null && (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active')"
+    },
+    "profitLossCycles": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active')",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).child('role').val() == 'admin' && root.child('admins').child(auth.uid).child('accountStatus').val() == 'active')"
     }
   }
 }

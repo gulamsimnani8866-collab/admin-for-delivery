@@ -1,4 +1,4 @@
-import { SystemSettings } from '../types';
+import { DailyReport, SystemSettings } from '../types';
 
 export const DEFAULT_SETTINGS: SystemSettings = {
   tier1Rate: 16,
@@ -125,6 +125,81 @@ export function getPeriodDateRange(periodKey: string): {
       label: `Period 2 (${monthName} 16 - ${monthName} ${lastDay}, ${year})`
     };
   }
+}
+
+/**
+ * Identifies an absent day report (0 total, 0 completed, and 0 return parcels)
+ */
+export function isAbsentReport(
+  report: Pick<DailyReport, 'totalParcels' | 'completedParcels' | 'returnParcels'>
+): boolean {
+  const total = Number(report.totalParcels) || 0;
+  const completed = Number(report.completedParcels) || 0;
+  const returns = Number(report.returnParcels) || 0;
+  return total === 0 && completed === 0 && returns === 0;
+}
+
+/**
+ * Computes compact billing period label (e.g. "01 to 15 Dec 2026") for a periodKey
+ */
+export function getCompactPeriodLabel(periodKey: string): string {
+  const { year, month, periodNum } = getPeriodDateRange(periodKey);
+  const shortMonth = new Date(year, month - 1, 1).toLocaleString('en-US', { month: 'short' });
+  const startDay = String(periodNum === 1 ? 1 : 16).padStart(2, '0');
+  const endDay = String(periodNum === 1 ? 15 : getDaysInMonth(year, month - 1)).padStart(2, '0');
+  return `${startDay} to ${endDay} ${shortMonth} ${year}`;
+}
+
+export function round2(value: number): number {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+/**
+ * Computes derived Profit & Loss billing cycle metrics consistently:
+ *   lossExtra = heldPayoutTotal + manualLossExtra (positive = Extra, negative = Loss)
+ *   netProfit = netPayment - dbPaidTotal + lossExtra
+ */
+export function calculateProfitLossMetrics(input: {
+  companyParcels: number;
+  dbParcels: number;
+  grossWithTds: number;
+  dbPaidTotal: number;
+  heldPayoutTotal?: number;
+  lossExtra: number;
+}): {
+  missingParcels: number;
+  tdsAmount: number;
+  netPayment: number;
+  lossExtra: number;
+  netProfit: number;
+} {
+  const companyParcels = Number(input.companyParcels) || 0;
+  const dbParcels = Number(input.dbParcels) || 0;
+  const grossWithTds = round2(input.grossWithTds);
+  const dbPaidTotal = round2(input.dbPaidTotal);
+  const heldPayoutTotal = round2(input.heldPayoutTotal || 0);
+  const manualLossExtra = round2(input.lossExtra);
+
+  const missingParcels = companyParcels - dbParcels;
+  const tdsAmount = round2(grossWithTds * 0.02);
+  const netPayment = round2(grossWithTds - tdsAmount);
+  const lossExtra = round2(heldPayoutTotal + manualLossExtra);
+  const netProfit = round2(netPayment - dbPaidTotal + lossExtra);
+
+  return { missingParcels, tdsAmount, netPayment, lossExtra, netProfit };
+}
+
+/**
+ * Format currency in INR with 2 decimal places (used in P&L calculator)
+ */
+export function formatINRWithDecimals(amount: number): string {
+  const num = Number(amount) || 0;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(num);
 }
 
 /**

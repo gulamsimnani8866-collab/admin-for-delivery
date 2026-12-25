@@ -28,7 +28,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       case 'daily-reports': return 'Daily Reports Master Directory';
       case 'pending-verification': return 'Pending Report Verification Queue';
       case 'period-reports': return '15-Day Reporting Periods & Summaries';
-      case 'earnings': return 'Earnings & Tier Calculations';
+      case 'earnings': return 'Profit and Loss';
       case 'payments': return 'Payment Management & Approvals';
       case 'audit-logs': return 'Security & Admin Audit Logs';
       case 'system-settings': return 'System Settings & Config';

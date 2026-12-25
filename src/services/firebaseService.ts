@@ -1,7 +1,7 @@
 import { ref, get, set, update, remove, push, onValue } from 'firebase/database';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { app, db } from '../config/firebase';
-import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings, AdminProfile, VerificationStatus, PaymentInfo, AdminPaymentInput } from '../types';
+import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings, AdminProfile, VerificationStatus, PaymentInfo, AdminPaymentInput, ProfitLossCycle } from '../types';
 import { DEFAULT_SETTINGS, calculateEarnings, getPeriodKeyForDate } from './calculationService';
 
 
@@ -11,7 +11,8 @@ const STORAGE_KEYS = {
   REPORTS: 'dprs_admin_reports',
   PAYMENTS: 'dprs_admin_payments',
   AUDIT: 'dprs_admin_audit',
-  SETTINGS: 'dprs_admin_settings'
+  SETTINGS: 'dprs_admin_settings',
+  PROFIT_LOSS: 'dprs_admin_profit_loss_cycles'
 };
 
 const reportPathsMap = new Map<string, string>();
@@ -821,4 +822,110 @@ export async function addAuditLog(log: Omit<AuditLog, 'id' | 'timestamp'>): Prom
 
   const logs = getLocal<AuditLog[]>(STORAGE_KEYS.AUDIT, []);
   setLocal(STORAGE_KEYS.AUDIT, [newLog, ...logs]);
+}
+
+/* ========================================================================
+   PROFIT & LOSS BILLING CYCLES (/profitLossCycles/{cycleId})
+   ======================================================================== */
+function sortProfitLossCycles(list: ProfitLossCycle[]): ProfitLossCycle[] {
+  return [...list].sort((a, b) => {
+    const dateCmp = (b.paymentDate || '').localeCompare(a.paymentDate || '');
+    if (dateCmp !== 0) return dateCmp;
+    return (b.periodKey || '').localeCompare(a.periodKey || '');
+  });
+}
+
+export async function getAllProfitLossCycles(): Promise<ProfitLossCycle[]> {
+  try {
+    const snapshot = await get(ref(db, 'profitLossCycles'));
+    if (snapshot.exists()) {
+      const val = snapshot.val();
+      const list = sortProfitLossCycles(
+        Object.values(val).filter((c): c is ProfitLossCycle => Boolean(c && typeof c === 'object' && (c as ProfitLossCycle).id))
+      );
+      setLocal(STORAGE_KEYS.PROFIT_LOSS, list);
+      return list;
+    }
+    return sortProfitLossCycles(getLocal<ProfitLossCycle[]>(STORAGE_KEYS.PROFIT_LOSS, []));
+  } catch (e) {
+    console.warn('Firebase getAllProfitLossCycles error:', e);
+    return sortProfitLossCycles(getLocal<ProfitLossCycle[]>(STORAGE_KEYS.PROFIT_LOSS, []));
+  }
+}
+
+export function subscribeToProfitLossCycles(callback: (cycles: ProfitLossCycle[]) => void): () => void {
+  try {
+    const cyclesRef = ref(db, 'profitLossCycles');
+    return onValue(
+      cyclesRef,
+      (snapshot: any) => {
+        if (snapshot.exists()) {
+          const val = snapshot.val();
+          const list = sortProfitLossCycles(
+            Object.values(val).filter((c): c is ProfitLossCycle => Boolean(c && typeof c === 'object' && (c as ProfitLossCycle).id))
+          );
+          setLocal(STORAGE_KEYS.PROFIT_LOSS, list);
+          callback(list);
+        } else {
+          callback(sortProfitLossCycles(getLocal<ProfitLossCycle[]>(STORAGE_KEYS.PROFIT_LOSS, [])));
+        }
+      },
+      (err: any) => {
+        console.warn('Firebase subscribeToProfitLossCycles error:', err);
+      }
+    );
+  } catch (e: any) {
+    console.warn('Firebase subscribeToProfitLossCycles setup error:', e);
+    return () => {};
+  }
+}
+
+export async function saveProfitLossCycle(
+  cycle: ProfitLossCycle
+): Promise<{ syncedToFirebase: boolean; error?: string }> {
+  const existing = getLocal<ProfitLossCycle[]>(STORAGE_KEYS.PROFIT_LOSS, []);
+  const updated = sortProfitLossCycles([
+    cycle,
+    ...existing.filter(item => item.id !== cycle.id)
+  ]);
+  setLocal(STORAGE_KEYS.PROFIT_LOSS, updated);
+
+  // Firebase rejects undefined values; sanitize optional fields
+  const payload: Record<string, any> = {
+    ...cycle,
+    companyRate: cycle.companyRate !== undefined ? cycle.companyRate : null,
+    heldPayoutTotal: cycle.heldPayoutTotal !== undefined ? cycle.heldPayoutTotal : 0,
+    manualLossExtra: cycle.manualLossExtra !== undefined ? cycle.manualLossExtra : 0,
+    employeeRows: cycle.employeeRows ? cycle.employeeRows.map(r => ({ ...r })) : null,
+    notes: cycle.notes || null
+  };
+
+  try {
+    await set(ref(db, `profitLossCycles/${cycle.id}`), payload);
+    return { syncedToFirebase: true };
+  } catch (e: any) {
+    console.warn('Firebase saveProfitLossCycle error:', e);
+    return {
+      syncedToFirebase: false,
+      error: e?.message || 'Saved locally only. Deploy database.rules.json to sync with Firebase.'
+    };
+  }
+}
+
+export async function deleteProfitLossCycle(
+  cycleId: string
+): Promise<{ syncedToFirebase: boolean; error?: string }> {
+  const existing = getLocal<ProfitLossCycle[]>(STORAGE_KEYS.PROFIT_LOSS, []);
+  setLocal(STORAGE_KEYS.PROFIT_LOSS, existing.filter(item => item.id !== cycleId));
+
+  try {
+    await remove(ref(db, `profitLossCycles/${cycleId}`));
+    return { syncedToFirebase: true };
+  } catch (e: any) {
+    console.warn('Firebase deleteProfitLossCycle error:', e);
+    return {
+      syncedToFirebase: false,
+      error: e?.message || 'Deleted locally only. Deploy database.rules.json to sync with Firebase.'
+    };
+  }
 }

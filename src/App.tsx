@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth, AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminLayout } from './components/layout/AdminLayout';
@@ -25,11 +25,15 @@ import {
   getAllPayments,
   getAuditLogs,
   getSystemSettings,
+  getAllProfitLossCycles,
   subscribeToReports,
-  subscribeToUsers
+  subscribeToUsers,
+  subscribeToProfitLossCycles,
+  verifyReport
 } from './services/firebaseService';
-import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings } from './types';
-import { DEFAULT_SETTINGS } from './services/calculationService';
+import { logAdminAction } from './services/auditService';
+import { UserProfile, DailyReport, PaymentRecord, AuditLog, SystemSettings, ProfitLossCycle } from './types';
+import { DEFAULT_SETTINGS, isAbsentReport } from './services/calculationService';
 
 const MainAppContent: React.FC = () => {
   const { currentUser, adminProfile, loading } = useAuth();
@@ -44,24 +48,40 @@ const MainAppContent: React.FC = () => {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
+  const [profitLossCycles, setProfitLossCycles] = useState<ProfitLossCycle[]>([]);
 
   const [dataLoading, setDataLoading] = useState<boolean>(true);
+  const autoVerifiedKeysRef = useRef<Set<string>>(new Set());
+  const inFlightAutoVerifyKeysRef = useRef<Set<string>>(new Set());
+
+  const applyInFlightAutoVerify = (list: DailyReport[]): DailyReport[] => {
+    if (inFlightAutoVerifyKeysRef.current.size === 0) return list;
+    return list.map(r => {
+      const key = `${r.id}|${r.updatedAt || ''}`;
+      if (r.verificationStatus === 'pending' && inFlightAutoVerifyKeysRef.current.has(key)) {
+        return { ...r, verificationStatus: 'verified' };
+      }
+      return r;
+    });
+  };
 
   const refreshData = async () => {
     setDataLoading(true);
     try {
-      const [uList, rList, pList, aLogs, sysSettings] = await Promise.all([
+      const [uList, rList, pList, aLogs, sysSettings, plCycles] = await Promise.all([
         getAllUsers(),
         getAllReports(),
         getAllPayments(),
         getAuditLogs(),
-        getSystemSettings()
+        getSystemSettings(),
+        getAllProfitLossCycles()
       ]);
       setUsers(uList || []);
-      setReports(rList || []);
+      setReports(applyInFlightAutoVerify(rList || []));
       setPayments(pList || []);
       setLogs(aLogs || []);
       setSettings(sysSettings || DEFAULT_SETTINGS);
+      setProfitLossCycles(plCycles || []);
     } catch (e) {
       console.error('Data loading error', e);
     } finally {
@@ -74,18 +94,80 @@ const MainAppContent: React.FC = () => {
       refreshData();
 
       const unsubReports = subscribeToReports((updatedReports) => {
-        setReports(updatedReports);
+        setReports(applyInFlightAutoVerify(updatedReports));
       });
       const unsubUsers = subscribeToUsers((updatedUsers) => {
         setUsers(updatedUsers);
+      });
+      const unsubCycles = subscribeToProfitLossCycles((updatedCycles) => {
+        setProfitLossCycles(updatedCycles);
       });
 
       return () => {
         unsubReports();
         unsubUsers();
+        unsubCycles();
       };
     }
   }, [currentUser]);
+
+  // Automatically verify pending absent reports (0 total, 0 completed, 0 returns)
+  useEffect(() => {
+    if (!currentUser || reports.length === 0) return;
+
+    const toVerify = reports.filter(r => {
+      if (r.verificationStatus !== 'pending' || !isAbsentReport(r)) return false;
+      const key = `${r.id}|${r.updatedAt || ''}`;
+      return !autoVerifiedKeysRef.current.has(key);
+    });
+
+    if (toVerify.length === 0) return;
+
+    const adminUid = adminProfile?.uid || currentUser.uid;
+    const adminEmail = adminProfile?.email || currentUser.email || 'system';
+    const verifiedAt = new Date().toISOString();
+
+    const keysById = new Map<string, string>();
+    toVerify.forEach(r => {
+      const key = `${r.id}|${r.updatedAt || ''}`;
+      autoVerifiedKeysRef.current.add(key);
+      inFlightAutoVerifyKeysRef.current.add(key);
+      keysById.set(r.id, key);
+    });
+
+    // Optimistically mark absent reports as verified to prevent UI flicker
+    setReports(prev =>
+      prev.map(r =>
+        keysById.has(r.id)
+          ? { ...r, verificationStatus: 'verified', verifiedAt, verifiedBy: adminUid, rejectionReason: undefined }
+          : r
+      )
+    );
+
+    Promise.allSettled(
+      toVerify.map(async r => {
+        const key = keysById.get(r.id)!;
+        try {
+          await verifyReport(r.id, r.userId, adminUid);
+          await logAdminAction(
+            adminUid,
+            adminEmail,
+            'REPORT_VERIFIED',
+            r.id,
+            `${r.userName} (${r.date})`,
+            { autoVerified: true, reason: 'Absent day (0 parcels)', earnings: 0, completedParcels: 0 }
+          );
+        } catch (err) {
+          console.warn('Auto-verify absent report error:', r.id, err);
+          autoVerifiedKeysRef.current.delete(key);
+        } finally {
+          inFlightAutoVerifyKeysRef.current.delete(key);
+        }
+      })
+    ).then(() => {
+      getAuditLogs().then(aLogs => setLogs(aLogs || [])).catch(() => {});
+    });
+  }, [reports, currentUser, adminProfile]);
 
   if (loading) {
     return (
@@ -100,7 +182,9 @@ const MainAppContent: React.FC = () => {
     return <LoginPage />;
   }
 
-  const pendingCount = (reports || []).filter(r => r.verificationStatus === 'pending').length;
+  const pendingCount = (reports || []).filter(
+    r => r.verificationStatus === 'pending' && !isAbsentReport(r)
+  ).length;
 
   return (
     <AdminLayout
@@ -179,7 +263,14 @@ const MainAppContent: React.FC = () => {
               )}
 
               {currentTab === 'earnings' && (
-                <EarningsPage reports={reports} users={users} settings={settings} />
+                <EarningsPage
+                  reports={reports}
+                  users={users}
+                  settings={settings}
+                  cycles={profitLossCycles}
+                  searchQuery={searchQuery}
+                  onCyclesChange={setProfitLossCycles}
+                />
               )}
 
               {currentTab === 'payments' && (
