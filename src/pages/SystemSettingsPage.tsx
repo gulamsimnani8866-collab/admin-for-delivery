@@ -3,7 +3,7 @@ import { SystemSettings } from '../types';
 import { updateSystemSettings } from '../services/firebaseService';
 import { logAdminAction } from '../services/auditService';
 import { useAuth } from '../context/AuthContext';
-import { Settings, Save, ShieldCheck, Zap } from 'lucide-react';
+import { Save, ShieldCheck, Zap } from 'lucide-react';
 
 interface SystemSettingsPageProps {
   settings: SystemSettings;
@@ -77,30 +77,30 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
   return (
     <div className="space-y-6 max-w-4xl">
       {savedSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center space-x-2">
-          <ShieldCheck className="w-5 h-5 text-emerald-400" />
+        <div className="p-4 rounded-xl bg-verified-soft border border-verified-border text-verified text-xs font-bold flex items-center space-x-2">
+          <ShieldCheck className="w-5 h-5 text-verified" />
           <span>System Settings updated and audit log recorded.</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} autoComplete="off" className="space-y-6">
         {/* Section 1: Tiered Compensation Settings */}
-        <div className="p-4 sm:p-6 rounded-2xl bg-white border border-[#e6dcce] glass-card shadow-sm space-y-3 sm:space-y-4">
+        <div className="p-4 sm:p-6 rounded-xl bg-white border border-line glass-card shadow-sm space-y-3 sm:space-y-4">
           <div className="flex items-center space-x-2">
-            <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 shrink-0" />
-            <h3 className="text-sm sm:text-base font-heading font-bold text-[#1a1208]">Rate Tier Configurations</h3>
+            <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-route shrink-0" />
+            <h3 className="text-sm sm:text-base font-heading font-bold text-ink">Rate Tier Configurations</h3>
           </div>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-ink-secondary">
             Configure parcel earnings thresholds. Rates are automatically evaluated during verification.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-1 sm:pt-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-ink-secondary mb-1">
                 Tier 1 Rate (&lt; Threshold)
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-orange-600 font-bold text-xs">₹</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-route font-bold text-xs">₹</span>
                 <input
                   type="number"
                   min={1}
@@ -110,11 +110,11 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
                   className="w-full pl-7 pr-3 py-1.5 rounded-xl glass-input text-xs font-mono font-bold tabular-nums"
                 />
               </div>
-              <p className="text-[10px] text-slate-500 mt-1 font-mono">Default: ₹16 per parcel</p>
+              <p className="text-[10px] text-ink-muted mt-1 font-mono">Default: ₹16 per parcel</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-ink-secondary mb-1">
                 Tier Threshold (Parcels)
               </label>
               <input
@@ -125,11 +125,11 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
                 onChange={e => setTierThreshold(Number(e.target.value))}
                 className="w-full px-3 py-1.5 rounded-xl glass-input text-xs font-mono font-bold tabular-nums"
               />
-              <p className="text-[10px] text-slate-500 mt-1 font-mono">Default: 70 completed parcels</p>
+              <p className="text-[10px] text-ink-muted mt-1 font-mono">Default: 70 completed parcels</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-ink-secondary mb-1">
                 Tier 2 Rate (≥ Threshold)
               </label>
               <div className="relative">
@@ -143,33 +143,33 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
                   className="w-full pl-7 pr-3 py-1.5 rounded-xl glass-input text-xs font-mono font-bold tabular-nums"
                 />
               </div>
-              <p className="text-[10px] text-slate-500 mt-1 font-mono">Default: ₹17 per parcel</p>
+              <p className="text-[10px] text-ink-muted mt-1 font-mono">Default: ₹17 per parcel</p>
             </div>
           </div>
         </div>
 
         {/* Section 2: Reporting Period Rule Definitions */}
-        <div className="p-4 sm:p-6 rounded-2xl bg-white border border-[#e6dcce] glass-card shadow-sm space-y-3 sm:space-y-4">
-          <h3 className="text-sm sm:text-base font-heading font-bold text-[#1a1208]">Automatic 15-Day Reporting Periods</h3>
+        <div className="p-4 sm:p-6 rounded-xl bg-white border border-line glass-card shadow-sm space-y-3 sm:space-y-4">
+          <h3 className="text-sm sm:text-base font-heading font-bold text-ink">Automatic 15-Day Reporting Periods</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs">
-            <div className="p-3.5 sm:p-4 rounded-xl bg-orange-50/60 border border-orange-200">
-              <p className="font-bold text-orange-700 font-mono">PERIOD 1 RULE</p>
-              <p className="text-slate-700 mt-1">1st → 15th day of every calendar month.</p>
+            <div className="p-3.5 sm:p-4 rounded-xl bg-route-soft/60 border border-route-border">
+              <p className="font-bold text-route-hover font-mono">PERIOD 1 RULE</p>
+              <p className="text-ink-secondary mt-1">1st → 15th day of every calendar month.</p>
             </div>
             <div className="p-3.5 sm:p-4 rounded-xl bg-amber-50/60 border border-amber-200">
               <p className="font-bold text-amber-700 font-mono">PERIOD 2 RULE</p>
-              <p className="text-slate-700 mt-1">16th → Last day of month (Auto detects 28/29/30/31 days).</p>
+              <p className="text-ink-secondary mt-1">16th → Last day of month (Auto detects 28/29/30/31 days).</p>
             </div>
           </div>
         </div>
 
         {/* Section 3: PDF & Company Information */}
-        <div className="p-4 sm:p-6 rounded-2xl bg-white border border-[#e6dcce] glass-card shadow-sm space-y-3 sm:space-y-4">
-          <h3 className="text-sm sm:text-base font-heading font-bold text-[#1a1208]">PDF Report & Branding Information</h3>
+        <div className="p-4 sm:p-6 rounded-xl bg-white border border-line glass-card shadow-sm space-y-3 sm:space-y-4">
+          <h3 className="text-sm sm:text-base font-heading font-bold text-ink">PDF Report & Branding Information</h3>
 
           <div className="space-y-3 sm:space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Company / Organization Title</label>
+              <label className="block text-xs font-semibold text-ink-secondary mb-1">Company / Organization Title</label>
               <input
                 type="text"
                 required
@@ -181,7 +181,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Support Email Address</label>
+                <label className="block text-xs font-semibold text-ink-secondary mb-1">Support Email Address</label>
                 <input
                   type="email"
                   required
@@ -192,7 +192,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Headquarters Address</label>
+                <label className="block text-xs font-semibold text-ink-secondary mb-1">Headquarters Address</label>
                 <input
                   type="text"
                   required
@@ -209,7 +209,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-orange-500/20 hover:opacity-90 transition-all"
+            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-route hover:bg-route-hover text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-panel hover:opacity-90 transition-all"
           >
             <Save className="w-4 h-4" />
             <span>Save System Settings</span>

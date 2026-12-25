@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PaymentRecord, UserProfile, DailyReport, PaymentStatus } from '../types';
+import { PaymentRecord, UserProfile, DailyReport } from '../types';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { formatINR, getPeriodDateRange } from '../services/calculationService';
 import { ProcessPayoutModal } from '../components/payments/ProcessPayoutModal';
@@ -8,16 +8,10 @@ import {
   CreditCard,
   Edit,
   CheckCircle2,
-  Clock,
-  Search,
-  Eye,
   X,
   ExternalLink,
   ShieldCheck,
-  Filter,
-  Calendar,
   Image as ImageIcon,
-  DollarSign,
   LayoutGrid,
   List,
   Lock
@@ -71,9 +65,6 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
   const monthStr = String(selectedMonth).padStart(2, '0');
   const period1Key = `${selectedYear}-${monthStr}-P1`;
   const period2Key = `${selectedYear}-${monthStr}-P2`;
-
-  const dateRangeP1 = getPeriodDateRange(period1Key);
-  const dateRangeP2 = getPeriodDateRange(period2Key);
 
   const monthName = new Date(selectedYear, selectedMonth - 1, 1).toLocaleString('default', { month: 'long' }).toUpperCase();
 
@@ -180,11 +171,11 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Controls Header */}
-      <div className="p-4 rounded-2xl bg-white border border-[#e6dcce] glass-card shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="p-4 rounded-xl bg-white border border-line glass-card shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Month, Year & Cycle Selectors */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <div>
-            <label className="block text-[10px] text-slate-500 font-bold uppercase mb-0.5">Billing Month</label>
+            <label className="block text-[10px] text-ink-muted font-bold uppercase mb-0.5">Billing Month</label>
             <select
               value={selectedMonth}
               onChange={e => setSelectedMonth(Number(e.target.value))}
@@ -195,51 +186,51 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                 { m: 5, name: 'May' }, { m: 6, name: 'Jun' }, { m: 7, name: 'Jul' }, { m: 8, name: 'Aug' },
                 { m: 9, name: 'Sep' }, { m: 10, name: 'Oct' }, { m: 11, name: 'Nov' }, { m: 12, name: 'Dec' }
               ].map(item => (
-                <option key={item.m} value={item.m} className="bg-white text-slate-900">{item.name}</option>
+                <option key={item.m} value={item.m} className="bg-white text-ink">{item.name}</option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-[10px] text-slate-500 font-bold uppercase mb-0.5">Year</label>
+            <label className="block text-[10px] text-ink-muted font-bold uppercase mb-0.5">Year</label>
             <select
               value={selectedYear}
               onChange={e => setSelectedYear(Number(e.target.value))}
               className="px-3 py-1.5 rounded-xl glass-input text-xs font-mono font-semibold"
             >
-              <option value={2026} className="bg-white text-slate-900">2026</option>
-              <option value={2025} className="bg-white text-slate-900">2025</option>
+              <option value={2026} className="bg-white text-ink">2026</option>
+              <option value={2025} className="bg-white text-ink">2025</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-[10px] text-slate-500 font-bold uppercase mb-0.5">Cycle Window</label>
+            <label className="block text-[10px] text-ink-muted font-bold uppercase mb-0.5">Cycle Window</label>
             <select
               value={selectedCycleFilter}
               onChange={e => setSelectedCycleFilter(e.target.value as 'all' | 'P1' | 'P2')}
               className="px-3 py-1.5 rounded-xl glass-input text-xs font-semibold"
             >
-              <option value="all" className="bg-white text-slate-900">All Cycles (Cycle A & B)</option>
-              <option value="P1" className="bg-white text-slate-900">Cycle A (1st - 15th)</option>
-              <option value="P2" className="bg-white text-slate-900">Cycle B (16th - End)</option>
+              <option value="all" className="bg-white text-ink">All Cycles (Cycle A & B)</option>
+              <option value="P1" className="bg-white text-ink">Cycle A (1st - 15th)</option>
+              <option value="P2" className="bg-white text-ink">Cycle B (16th - End)</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-[10px] text-slate-500 font-bold uppercase mb-0.5">Audit Filter</label>
+            <label className="block text-[10px] text-ink-muted font-bold uppercase mb-0.5">Audit Filter</label>
             <select
               value={auditFilter}
               onChange={e => setAuditFilter(e.target.value as 'verified_only' | 'all')}
               className="px-3 py-1.5 rounded-xl glass-input text-xs font-semibold"
             >
-              <option value="verified_only" className="bg-white text-slate-900">Verified Cycles Only (Ready to Pay)</option>
-              <option value="all" className="bg-white text-slate-900">Show All (Including Pending Audit)</option>
+              <option value="verified_only" className="bg-white text-ink">Verified Cycles Only (Ready to Pay)</option>
+              <option value="all" className="bg-white text-ink">Show All (Including Pending Audit)</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-[10px] text-slate-500 font-bold uppercase mb-0.5">Payout Status</label>
-            <div className="flex bg-[#fbf7ee] border border-[#e6dcce] rounded-xl p-0.5">
+            <label className="block text-[10px] text-ink-muted font-bold uppercase mb-0.5">Payout Status</label>
+            <div className="flex bg-canvas border border-line rounded-xl p-0.5">
               {(['all', 'pending', 'completed'] as const).map(st => (
                 <button
                   key={st}
@@ -247,7 +238,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold capitalize transition-all ${
                     statusFilter === st
                       ? 'bg-emerald-600 text-white font-bold shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
                   {st}
@@ -259,15 +250,15 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
 
         {/* View Mode Switcher & Summary Count */}
         <div className="flex items-center space-x-3 w-full md:w-auto justify-between md:justify-end">
-          <div className="text-xs text-slate-600 font-semibold font-mono tabular-nums">
-            Active Cycle Cards: <span className="text-orange-600 font-bold">{filteredCycleCards.length}</span>
+          <div className="text-xs text-ink-secondary font-semibold font-mono tabular-nums">
+            Active Cycle Cards: <span className="text-route font-bold">{filteredCycleCards.length}</span>
           </div>
 
-          <div className="flex bg-[#fbf7ee] border border-[#e6dcce] rounded-xl p-1">
+          <div className="flex bg-canvas border border-line rounded-xl p-1">
             <button
               onClick={() => setViewMode('cards')}
               className={`p-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1 transition-all ${
-                viewMode === 'cards' ? 'bg-orange-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                viewMode === 'cards' ? 'bg-route text-white shadow-sm' : 'text-ink-secondary hover:text-ink'
               }`}
               title="Cycle Summary Cards View"
             >
@@ -276,7 +267,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
             <button
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1 transition-all ${
-                viewMode === 'table' ? 'bg-orange-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                viewMode === 'table' ? 'bg-route text-white shadow-sm' : 'text-ink-secondary hover:text-ink'
               }`}
               title="Payment Ledger Table View"
             >
@@ -290,10 +281,10 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
       {viewMode === 'cards' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredCycleCards.length === 0 ? (
-            <div className="col-span-full p-12 text-center rounded-2xl bg-white border border-[#e6dcce] glass-card text-slate-500 space-y-2">
-              <CreditCard className="w-12 h-12 text-slate-400 mx-auto" />
-              <p className="text-sm font-bold text-slate-700">No payout cycle cards match the selected filters.</p>
-              <p className="text-xs text-slate-500">Try adjusting the month, cycle window, or search query.</p>
+            <div className="col-span-full p-12 text-center rounded-xl bg-white border border-line glass-card text-ink-muted space-y-2">
+              <CreditCard className="w-12 h-12 text-ink-muted mx-auto" />
+              <p className="text-sm font-bold text-ink-secondary">No payout cycle cards match the selected filters.</p>
+              <p className="text-xs text-ink-muted">Try adjusting the month, cycle window, or search query.</p>
             </div>
           ) : (
             filteredCycleCards.map(card => {
@@ -310,16 +301,16 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
               return (
                 <div
                   key={`${card.uid}_${card.periodKey}`}
-                  className={`rounded-2xl border glass-card shadow-sm transition-all duration-200 overflow-hidden flex flex-col justify-between ${
+                  className={`rounded-xl border glass-card shadow-sm transition-all duration-200 overflow-hidden flex flex-col justify-between ${
                     isCompleted
                       ? 'bg-gradient-to-br from-white via-emerald-50/20 to-white border-emerald-200 hover:border-emerald-300'
-                      : 'bg-white border-[#e6dcce] hover:border-orange-300'
+                      : 'bg-white border-line hover:border-route-border'
                   }`}
                 >
                   {/* Card Header */}
                   <div className="p-5 border-b border-[#f0e8dc]">
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <span className="px-2.5 py-1 rounded-lg bg-orange-100/70 text-orange-800 font-mono font-bold text-[11px] uppercase tracking-wider">
+                      <span className="px-2.5 py-1 rounded-lg bg-route-soft text-route-hover font-mono font-bold text-[11px] uppercase tracking-wider">
                         {card.cycleName}
                       </span>
 
@@ -336,19 +327,19 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                       )}
                     </div>
 
-                    <h3 className="text-base font-extrabold text-[#1a1208] truncate">{card.partnerName}</h3>
-                    <p className="text-xs text-slate-500 font-mono truncate">{card.partnerEmail}</p>
+                    <h3 className="text-base font-extrabold text-ink truncate">{card.partnerName}</h3>
+                    <p className="text-xs text-ink-muted font-mono truncate">{card.partnerEmail}</p>
                   </div>
 
                   {/* Card Metrics Section */}
                   <div className="p-5 space-y-4">
-                    <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#fcf9f2] border border-[#e6dcce]">
+                    <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F9FAFB] border border-line">
                       <div>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase">Completed Parcels</p>
-                        <p className="text-lg font-black text-[#1a1208] font-mono tabular-nums">{card.completedParcels}</p>
+                        <p className="text-[10px] text-ink-muted font-bold uppercase">Completed Parcels</p>
+                        <p className="text-lg font-black text-ink font-mono tabular-nums">{card.completedParcels}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase">Returned Parcels</p>
+                        <p className="text-[10px] text-ink-muted font-bold uppercase">Returned Parcels</p>
                         <p className="text-lg font-black text-rose-600 font-mono tabular-nums">{card.returnParcels}</p>
                       </div>
                     </div>
@@ -365,45 +356,45 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
 
                     {/* COMPLETED PAYMENT DETAILS DISPLAY */}
                     {isCompleted && (
-                      <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3 text-slate-200">
+                      <div className="p-4 rounded-xl bg-surface border border-line space-y-3 text-ink">
                         <div className="flex items-center justify-between">
-                          <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold flex items-center space-x-1">
+                          <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 text-verified border border-emerald-500/30 text-[10px] font-bold flex items-center space-x-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>PAYMENT COMPLETED</span>
                           </span>
-                          <span className="text-xs font-mono font-bold text-emerald-400">{formatINR(paidAmt)}</span>
+                          <span className="text-xs font-mono font-bold text-verified">{formatINR(paidAmt)}</span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-slate-300 pt-1 border-t border-slate-800">
+                        <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-ink-secondary pt-1 border-t border-line">
                           <div>
-                            <span className="text-slate-400 block text-[10px]">Date:</span>
+                            <span className="text-ink-muted block text-[10px]">Date:</span>
                             <span className="font-bold">{paymentDate}</span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block text-[10px]">Method:</span>
-                            <span className="font-bold text-orange-400">{method}</span>
+                            <span className="text-ink-muted block text-[10px]">Method:</span>
+                            <span className="font-bold text-route">{method}</span>
                           </div>
                           <div className="col-span-2">
-                            <span className="text-slate-400 block text-[10px]">UTR / Ref ID:</span>
-                            <span className="font-bold text-slate-100 truncate block">{utrId}</span>
+                            <span className="text-ink-muted block text-[10px]">UTR / Ref ID:</span>
+                            <span className="font-bold text-ink truncate block">{utrId}</span>
                           </div>
                         </div>
 
                         {/* Payment Proof Preview Button */}
                         {proofUrl && proofUrl.startsWith('http') && (
-                          <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+                          <div className="pt-2 border-t border-line flex items-center justify-between">
                             <div className="flex items-center space-x-2">
                               <img
                                 src={proofUrl}
                                 alt="Proof thumbnail"
-                                className="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer"
+                                className="w-8 h-8 object-cover rounded-md border border-line-strong cursor-pointer"
                                 onClick={() => setLightboxImageUrl(proofUrl)}
                               />
-                              <span className="text-[11px] text-slate-400">Payment Proof Screenshot</span>
+                              <span className="text-[11px] text-ink-muted">Payment Proof Screenshot</span>
                             </div>
                             <button
                               onClick={() => setLightboxImageUrl(proofUrl)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-orange-400 font-bold text-xs flex items-center space-x-1 transition-colors"
+                              className="px-2.5 py-1 rounded-lg bg-subtle hover:bg-slate-700 text-route font-bold text-xs flex items-center space-x-1 transition-colors"
                             >
                               <ImageIcon className="w-3.5 h-3.5" />
                               <span>View Screenshot</span>
@@ -419,7 +410,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                     {isCompleted ? (
                       <button
                         onClick={() => setSelectedPartnerForPayout(card)}
-                        className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-orange-400 font-bold text-xs flex items-center justify-center space-x-2 transition-colors border border-slate-700"
+                        className="w-full py-2.5 px-4 rounded-xl bg-subtle hover:bg-slate-700 text-route font-bold text-xs flex items-center justify-center space-x-2 transition-colors border border-line-strong"
                       >
                         <Edit className="w-4 h-4" />
                         <span>Update Payout Details</span>
@@ -435,10 +426,10 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                     ) : (
                       <button
                         disabled
-                        className="w-full py-2.5 px-4 rounded-xl bg-slate-200 text-slate-500 border border-slate-300 font-bold text-xs flex items-center justify-center space-x-2 cursor-not-allowed opacity-80"
+                        className="w-full py-2.5 px-4 rounded-xl bg-slate-200 text-ink-muted border border-slate-300 font-bold text-xs flex items-center justify-center space-x-2 cursor-not-allowed opacity-80"
                         title={`Payout locked: ${card.verifiedDays}/${card.totalDays} days verified. All ${card.totalDays} cycle days must be verified before payment.`}
                       >
-                        <Lock className="w-4 h-4 text-slate-500" />
+                        <Lock className="w-4 h-4 text-ink-muted" />
                         <span>Payout Locked ({card.verifiedDays}/{card.totalDays} Days Verified)</span>
                       </button>
                     )}
@@ -452,10 +443,10 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
 
       {/* VIEW MODE 2: PAYMENT LEDGER TABLE VIEW */}
       {viewMode === 'table' && (
-        <div className="rounded-2xl bg-white border border-[#e6dcce] glass-card shadow-sm overflow-hidden">
+        <div className="rounded-xl bg-white border border-line glass-card shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs whitespace-nowrap">
-              <thead className="bg-[#fcf9f2] border-b border-[#e6dcce] text-slate-700 uppercase font-bold text-[10px] tracking-wider">
+              <thead className="bg-[#F9FAFB] border-b border-line text-ink-secondary uppercase font-bold text-[10px] tracking-wider">
                 <tr>
                   <th className="px-4 py-3">Partner</th>
                   <th className="px-4 py-3">Reporting Period</th>
@@ -467,35 +458,34 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e6dcce]">
+              <tbody className="divide-y divide-line">
                 {filteredPayments.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={8} className="px-4 py-8 text-center text-ink-muted">
                       No payment records match the selected status filter.
                     </td>
                   </tr>
                 ) : (
                   filteredPayments.map(p => {
                     const st = p.paymentStatus || p.status || 'pending';
-                    const isCompleted = st === 'completed' || st === 'paid';
                     const proofUrl = p.paymentProofUrl || p.paymentReference;
 
                     return (
-                      <tr key={p.id} className="hover:bg-[#fbf7ee] transition-colors">
-                        <td className="px-4 py-3 font-bold text-[#1a1208]">
+                      <tr key={p.id} className="hover:bg-canvas transition-colors">
+                        <td className="px-4 py-3 font-bold text-ink">
                           <p className="truncate max-w-[160px]">{p.userName}</p>
-                          <p className="text-[10px] text-slate-500 font-mono font-normal truncate max-w-[160px]">{p.userEmail}</p>
+                          <p className="text-[10px] text-ink-muted font-mono font-normal truncate max-w-[160px]">{p.userEmail}</p>
                         </td>
-                        <td className="px-4 py-3 font-mono text-orange-600 font-semibold">{p.periodName}</td>
-                        <td className="px-4 py-3 font-bold font-mono tabular-nums text-slate-800">{p.completedParcels}</td>
+                        <td className="px-4 py-3 font-mono text-route font-semibold">{p.periodName}</td>
+                        <td className="px-4 py-3 font-bold font-mono tabular-nums text-ink">{p.completedParcels}</td>
                         <td className="px-4 py-3 font-bold font-mono tabular-nums text-emerald-600 text-sm">{formatINR(p.paidAmount || p.totalEarnings)}</td>
                         <td className="px-4 py-3">
                           <StatusBadge status={st} />
                         </td>
-                        <td className="px-4 py-3 text-slate-600 font-mono tabular-nums">
+                        <td className="px-4 py-3 text-ink-secondary font-mono tabular-nums">
                           {p.paymentDate ? p.paymentDate : '-'}
                         </td>
-                        <td className="px-4 py-3 font-mono text-slate-700">
+                        <td className="px-4 py-3 font-mono text-ink-secondary">
                           {p.transactionId || p.paymentReference || '-'}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -503,7 +493,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                             {proofUrl && proofUrl.startsWith('http') && (
                               <button
                                 onClick={() => setLightboxImageUrl(proofUrl)}
-                                className="p-1.5 rounded-lg bg-orange-100 text-orange-700 hover:bg-orange-200 transition-colors"
+                                className="p-1.5 rounded-lg bg-route-soft text-route-hover hover:bg-route-border/60 transition-colors"
                                 title="View Screenshot"
                               >
                                 <ImageIcon className="w-4 h-4" />
@@ -511,7 +501,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                             )}
                             <button
                               onClick={() => setSelectedPaymentForEdit(p)}
-                              className="px-2.5 py-1 rounded-xl bg-slate-800 text-orange-400 hover:bg-orange-500 hover:text-slate-950 font-bold text-xs flex items-center space-x-1 transition-colors"
+                              className="px-2.5 py-1 rounded-xl bg-subtle text-route hover:bg-route-hover hover:text-ink font-bold text-xs flex items-center space-x-1 transition-colors"
                             >
                               <Edit className="w-3.5 h-3.5" />
                               <span>Status</span>
@@ -550,10 +540,10 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setLightboxImageUrl(null)}
         >
-          <div className="relative max-w-3xl max-h-[90vh] bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="p-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-200 flex items-center space-x-2">
-                <ImageIcon className="w-4 h-4 text-orange-400" />
+          <div className="relative max-w-3xl max-h-[90vh] bg-surface rounded-xl border border-line overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="p-3 bg-canvas border-b border-line flex items-center justify-between">
+              <span className="text-xs font-bold text-ink flex items-center space-x-2">
+                <ImageIcon className="w-4 h-4 text-route" />
                 <span>Payment Proof Screenshot Preview</span>
               </span>
               <div className="flex items-center space-x-2">
@@ -561,14 +551,14 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
                   href={lightboxImageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+                  className="p-1 rounded-lg bg-subtle hover:bg-slate-700 text-ink-secondary transition-colors"
                   title="Open in new tab"
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
                 <button
                   onClick={() => setLightboxImageUrl(null)}
-                  className="p-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 transition-colors"
+                  className="p-1 rounded-lg bg-subtle hover:bg-rose-500/20 text-ink-secondary hover:text-exception transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -578,7 +568,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({
               <img
                 src={lightboxImageUrl}
                 alt="Payment Proof"
-                className="max-w-full max-h-[75vh] object-contain rounded-xl border border-slate-800"
+                className="max-w-full max-h-[75vh] object-contain rounded-xl border border-line"
               />
             </div>
           </div>

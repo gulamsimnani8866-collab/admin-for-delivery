@@ -12,7 +12,7 @@ import {
   Legend,
   Filler
 } from 'chart.js';
-import { Line, Bar, Doughnut } from 'react-chartjs-2';
+import { Line, Doughnut } from 'react-chartjs-2';
 import { DailyReport, UserProfile } from '../../types';
 
 ChartJS.register(
@@ -101,16 +101,6 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({ reports = 
       }
     ]
   };
-
-  // Bar Chart: Earnings by User
-  const userEarningsMap: Record<string, number> = {};
-  activeReports.forEach(r => {
-    if (!r) return;
-    const name = r.userName || 'Partner';
-    userEarningsMap[name] = (userEarningsMap[name] || 0) + (r.earnings || 0);
-  });
-
-  const topUserNames = Object.keys(userEarningsMap).slice(0, 5);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 my-4 sm:my-6">

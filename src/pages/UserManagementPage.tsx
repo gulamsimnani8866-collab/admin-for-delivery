@@ -104,7 +104,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="p-3 rounded-xl bg-orange-100 border border-orange-200 text-orange-900 text-xs font-bold animate-fadeIn shadow-sm">
+        <div className="p-3 rounded-xl bg-route-soft border border-route-border text-ink text-xs font-bold animate-fadeIn shadow-sm">
           {toastMessage}
         </div>
       )}
@@ -112,17 +112,17 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
       {/* Header Actions & Filter Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center space-x-2">
-          <Filter className="w-4 h-4 text-slate-500 shrink-0" />
-          <span className="text-xs text-slate-600 font-medium whitespace-nowrap">Filter:</span>
-          <div className="flex bg-white border border-[#e6dcce] rounded-xl p-1 w-full sm:w-auto shadow-sm">
+          <Filter className="w-4 h-4 text-ink-muted shrink-0" />
+          <span className="text-xs text-ink-secondary font-medium whitespace-nowrap">Filter:</span>
+          <div className="flex bg-white border border-line rounded-xl p-1 w-full sm:w-auto shadow-sm">
             {(['all', 'active', 'disabled'] as const).map(st => (
               <button
                 key={st}
                 onClick={() => setFilterStatus(st)}
                 className={`flex-1 sm:flex-none px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all ${
                   filterStatus === st
-                    ? 'bg-orange-500 text-white font-bold shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-route text-white font-bold shadow-sm'
+                    : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 {st}
@@ -133,7 +133,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
 
         <button
           onClick={() => setIsCreateOpen(true)}
-          className="flex items-center justify-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold text-xs shadow-md shadow-orange-500/20 hover:opacity-90 transition-all shrink-0"
+          className="flex items-center justify-center space-x-2 px-4 py-2 rounded-xl bg-route hover:bg-route-hover text-white font-bold text-xs shadow-md shadow-panel hover:opacity-90 transition-all shrink-0"
         >
           <UserPlus className="w-4 h-4" />
           <span>Create Delivery Partner</span>
@@ -141,10 +141,10 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
       </div>
 
       {/* User Data Table */}
-      <div className="rounded-2xl bg-white border border-[#e6dcce] glass-card shadow-sm overflow-hidden">
+      <div className="rounded-xl bg-white border border-line glass-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs whitespace-nowrap">
-            <thead className="bg-[#fcf9f2] border-b border-[#e6dcce] text-slate-700 font-bold uppercase text-[10px] tracking-wider">
+            <thead className="bg-[#F9FAFB] border-b border-line text-ink-secondary font-bold uppercase text-[10px] tracking-wider">
               <tr>
                 <th className="px-3 sm:px-4 py-3">User Identity</th>
                 <th className="px-3 sm:px-4 py-3">Partner & Hub</th>
@@ -159,7 +159,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
             <tbody className="divide-y divide-slate-200/80">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-500 font-medium">
+                  <td colSpan={8} className="px-4 py-8 text-center text-ink-muted font-medium">
                     No delivery partner accounts match the specified criteria.
                   </td>
                 </tr>
@@ -177,16 +177,16 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
                       {/* 1. User Identity */}
                       <td className="px-3 sm:px-4 py-3 font-medium">
                         <div className="flex items-center space-x-2.5">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-orange-500 to-amber-600 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-sm">
+                          <div className="w-8 h-8 rounded-full bg-route flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-sm">
                             {getInitials(user.name || user.userId || user.email)}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-slate-900 font-extrabold truncate">{user.name || 'Unnamed User'}</p>
-                            <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono">
+                            <p className="text-ink font-extrabold truncate">{user.name || 'Unnamed User'}</p>
+                            <div className="flex items-center gap-1 text-[10px] text-ink-muted font-mono">
                               <span>ID: {user.userId || user.displayIdentity || user.email}</span>
-                              {user.employeeId && <span className="text-orange-600 font-semibold">• Emp: {user.employeeId}</span>}
+                              {user.employeeId && <span className="text-route font-semibold">• Emp: {user.employeeId}</span>}
                             </div>
-                            <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                            <p className="text-[10px] text-ink-muted font-mono mt-0.5">
                               Activated: {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-'}
                             </p>
                           </div>
@@ -200,24 +200,24 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
                             user.deliveryPartner === 'Flipkart'
                               ? 'bg-blue-100 text-blue-900 border border-blue-200'
                               : user.deliveryPartner === 'Shadowfax'
-                              ? 'bg-orange-100 text-orange-900 border border-orange-200'
+                              ? 'bg-route-soft text-ink border border-route-border'
                               : 'bg-emerald-100 text-emerald-900 border border-emerald-200'
                           }`}>
                             {user.deliveryPartner || 'Flipkart'}
                           </span>
-                          <span className="text-[11px] text-slate-600 font-semibold mt-0.5">
+                          <span className="text-[11px] text-ink-secondary font-semibold mt-0.5">
                             {user.hubName || 'Central Hub'}
                           </span>
                         </div>
                       </td>
 
                       {/* 3. Email */}
-                      <td className="px-3 sm:px-4 py-3 font-mono text-xs text-slate-800 font-medium">
+                      <td className="px-3 sm:px-4 py-3 font-mono text-xs text-ink font-medium">
                         {user.email}
                       </td>
 
                       {/* 4. Mobile */}
-                      <td className="px-3 sm:px-4 py-3 text-slate-800 font-mono tabular-nums font-medium">
+                      <td className="px-3 sm:px-4 py-3 text-ink font-mono tabular-nums font-medium">
                         {user.mobile || '-'}
                       </td>
 
@@ -228,28 +228,28 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
 
                       {/* 6. Work Days */}
                       <td className="px-3 sm:px-4 py-3 font-mono tabular-nums">
-                        <span className="font-extrabold text-orange-600 text-xs">{totalDaysWork} Days</span>
-                        <span className="text-[10px] text-slate-500 font-medium"> ({verifiedDaysWork} Verified)</span>
+                        <span className="font-extrabold text-route text-xs">{totalDaysWork} Days</span>
+                        <span className="text-[10px] text-ink-muted font-medium"> ({verifiedDaysWork} Verified)</span>
                       </td>
 
                       {/* 7. Parcels (Completed & Total Parcels) */}
                       <td className="px-3 sm:px-4 py-3 font-mono tabular-nums">
                         <span className="font-extrabold text-emerald-700 text-xs">{completedParcels}</span>
-                        <span className="text-[11px] font-semibold text-slate-600"> ({totalParcelsCount} Total)</span>
+                        <span className="text-[11px] font-semibold text-ink-secondary"> ({totalParcelsCount} Total)</span>
                       </td>
 
                       {/* 8. Actions */}
                       <td className="px-3 sm:px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
                         <button
                           onClick={() => onSelectUserForDetail(user)}
-                          className="p-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white transition-colors border border-orange-200"
+                          className="p-1.5 rounded-lg bg-route-soft text-route hover:bg-route-hover hover:text-white transition-colors border border-route-border"
                           title="View Profile"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setEditingUser(user)}
-                          className="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors border border-slate-200"
+                          className="p-1.5 rounded-lg bg-slate-100 text-ink-secondary hover:bg-slate-200 transition-colors border border-slate-200"
                           title="Edit Details"
                         >
                           <Edit className="w-3.5 h-3.5" />

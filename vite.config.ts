@@ -6,10 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    host: true,
-    strictPort: false
-  },
-  optimizeDeps: {
-    include: ['jspdf', 'jspdf-autotable', 'canvg']
+    host: '192.168.1.7',
+    strictPort: true
   }
 });

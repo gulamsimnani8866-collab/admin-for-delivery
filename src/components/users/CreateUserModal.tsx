@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { secondaryAuth } from '../../config/firebase';
 import { Modal } from '../common/Modal';
 import { createUserProfile } from '../../services/firebaseService';
 import { logAdminAction } from '../../services/auditService';
 import { useAuth } from '../../context/AuthContext';
 import { UserProfile } from '../../types';
-import { formatLoginIdentityToEmail } from '../../services/calculationService';
 import { UserPlus, ShieldAlert, Check, X, Eye, EyeOff, Lock } from 'lucide-react';
 
 interface CreateUserModalProps {
@@ -48,7 +45,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
     if (!pass) {
       label = 'Empty';
       color = 'bg-slate-200';
-      textColor = 'text-slate-400';
+      textColor = 'text-ink-muted';
       widthPercent = '0%';
     } else if (score <= 2) {
       label = 'Weak';
@@ -187,7 +184,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
 
         {/* Full Name */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-ink-secondary mb-1">
             Full Name <span className="text-rose-500">*</span>
           </label>
           <input
@@ -205,7 +202,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         {/* Email ID & Employee ID */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
               Email ID or User ID <span className="text-rose-500">*</span>
             </label>
             <input
@@ -221,7 +218,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
               Employee ID
             </label>
             <input
@@ -239,7 +236,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         {/* Mobile Number & Hub Name */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
               Mobile Number <span className="text-rose-500">*</span>
             </label>
             <input
@@ -255,7 +252,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
               Hub Name
             </label>
             <input
@@ -273,7 +270,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         {/* Delivery Partner & Account Status */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
               Delivery Partner Company <span className="text-rose-500">*</span>
             </label>
             <select
@@ -281,14 +278,14 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
               onChange={e => setDeliveryPartner(e.target.value as 'Flipkart' | 'Shadowfax' | 'Delhivery')}
               className="w-full px-3.5 py-2 rounded-xl glass-input text-xs font-semibold"
             >
-              <option value="Flipkart" className="bg-white text-slate-900">Flipkart</option>
-              <option value="Shadowfax" className="bg-white text-slate-900">Shadowfax</option>
-              <option value="Delhivery" className="bg-white text-slate-900">Delhivery</option>
+              <option value="Flipkart" className="bg-white text-ink">Flipkart</option>
+              <option value="Shadowfax" className="bg-white text-ink">Shadowfax</option>
+              <option value="Delhivery" className="bg-white text-ink">Delhivery</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
               Account Status
             </label>
             <select
@@ -296,8 +293,8 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
               onChange={e => setAccountStatus(e.target.value as 'active' | 'disabled')}
               className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
             >
-              <option value="active" className="bg-white text-slate-900">Active (Can log in)</option>
-              <option value="disabled" className="bg-white text-slate-900">Disabled (Access Blocked)</option>
+              <option value="active" className="bg-white text-ink">Active (Can log in)</option>
+              <option value="disabled" className="bg-white text-ink">Disabled (Access Blocked)</option>
             </select>
           </div>
         </div>
@@ -305,8 +302,8 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         {/* Password Field with Password Strength Feature */}
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-slate-500" />
+            <label className="text-xs font-semibold text-ink-secondary flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-ink-muted" />
               <span>Password</span> <span className="text-rose-500">*</span>
             </label>
             {password && (
@@ -330,7 +327,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-secondary"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -346,28 +343,28 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
 
           {/* Password Requirements Checklist */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1 text-[10px]">
-            <div className={`flex items-center space-x-1 ${pwdStrength.hasUpper ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
-              {pwdStrength.hasUpper ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-slate-300" />}
+            <div className={`flex items-center space-x-1 ${pwdStrength.hasUpper ? 'text-emerald-600 font-medium' : 'text-ink-muted'}`}>
+              {pwdStrength.hasUpper ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-ink-secondary" />}
               <span>Capital Letter (A-Z)</span>
             </div>
 
-            <div className={`flex items-center space-x-1 ${pwdStrength.hasLower ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
-              {pwdStrength.hasLower ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-slate-300" />}
+            <div className={`flex items-center space-x-1 ${pwdStrength.hasLower ? 'text-emerald-600 font-medium' : 'text-ink-muted'}`}>
+              {pwdStrength.hasLower ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-ink-secondary" />}
               <span>Small Letter (a-z)</span>
             </div>
 
-            <div className={`flex items-center space-x-1 ${pwdStrength.hasNumber ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
-              {pwdStrength.hasNumber ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-slate-300" />}
+            <div className={`flex items-center space-x-1 ${pwdStrength.hasNumber ? 'text-emerald-600 font-medium' : 'text-ink-muted'}`}>
+              {pwdStrength.hasNumber ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-ink-secondary" />}
               <span>Number (0-9)</span>
             </div>
 
-            <div className={`flex items-center space-x-1 ${pwdStrength.hasSpecial ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
-              {pwdStrength.hasSpecial ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-slate-300" />}
+            <div className={`flex items-center space-x-1 ${pwdStrength.hasSpecial ? 'text-emerald-600 font-medium' : 'text-ink-muted'}`}>
+              {pwdStrength.hasSpecial ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-ink-secondary" />}
               <span>Special Character (@#$%)</span>
             </div>
 
-            <div className={`flex items-center space-x-1 ${pwdStrength.isMinLength ? 'text-emerald-600 font-medium' : 'text-slate-400'}`}>
-              {pwdStrength.isMinLength ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-slate-300" />}
+            <div className={`flex items-center space-x-1 ${pwdStrength.isMinLength ? 'text-emerald-600 font-medium' : 'text-ink-muted'}`}>
+              {pwdStrength.isMinLength ? <Check className="w-3 h-3 text-emerald-500" /> : <X className="w-3 h-3 text-ink-secondary" />}
               <span>Min 6 Characters</span>
             </div>
           </div>
@@ -378,14 +375,14 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-ink-secondary text-xs font-semibold transition-colors"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold text-xs shadow-md shadow-orange-500/20 hover:opacity-90 transition-all disabled:opacity-50"
+            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-route hover:bg-route-hover text-white font-bold text-xs shadow-md shadow-panel hover:opacity-90 transition-all disabled:opacity-50"
           >
             {loading ? (
               <span>Creating...</span>

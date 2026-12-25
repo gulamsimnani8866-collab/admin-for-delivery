@@ -1,6 +1,5 @@
 import React from 'react';
-import { Search, Sun, Moon, Menu, X } from 'lucide-react';
-import { useTheme } from '../../context/ThemeContext';
+import { Search, Menu, X } from 'lucide-react';
 
 interface HeaderProps {
   searchQuery: string;
@@ -17,8 +16,6 @@ export const Header: React.FC<HeaderProps> = ({
   isMobileMenuOpen = false,
   onToggleMobileMenu
 }) => {
-  const { theme, toggleTheme } = useTheme();
-
   return (
     <header className="h-14 sm:h-16 border-b border-[#e6dcce] bg-[#ffffff]/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20 transition-colors shadow-sm">
       {/* Title & Mobile Hamburger Button */}

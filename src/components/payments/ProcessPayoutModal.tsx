@@ -4,7 +4,7 @@ import { submitAdminPayment } from '../../services/firebaseService';
 import { logAdminAction } from '../../services/auditService';
 import { useAuth } from '../../context/AuthContext';
 import { formatINR } from '../../services/calculationService';
-import { CreditCard, Upload, CheckCircle2, AlertCircle, X, Image as ImageIcon, Calendar, Hash } from 'lucide-react';
+import { CreditCard, Upload, CheckCircle2, AlertCircle, X, Calendar, Hash } from 'lucide-react';
 
 interface ProcessPayoutModalProps {
   isOpen: boolean;
@@ -196,33 +196,33 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Cycle & Earnings Summary Header Card */}
-        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-xs text-orange-400 font-mono font-bold">{partnerInfo.cycleName}</span>
+              <span className="text-xs text-route font-mono font-bold">{partnerInfo.cycleName}</span>
               {partnerInfo.isAudited ? (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold flex items-center space-x-1">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-verified border border-emerald-500/20 text-[10px] font-bold flex items-center space-x-1">
                   <CheckCircle2 className="w-3 h-3" />
                   <span>AUDITED & VERIFIED</span>
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-signal border border-amber-500/20 text-[10px] font-bold">
                   PENDING AUDIT ({partnerInfo.verifiedDays || 0}/{partnerInfo.totalDays || 15} Days)
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Completed Parcels: <span className="text-slate-200 font-bold font-mono">{partnerInfo.completedParcels}</span> • Returned: <span className="text-rose-400 font-bold font-mono">{partnerInfo.returnParcels}</span>
+            <p className="text-[11px] text-ink-muted mt-1">
+              Completed Parcels: <span className="text-ink font-bold font-mono">{partnerInfo.completedParcels}</span> • Returned: <span className="text-exception font-bold font-mono">{partnerInfo.returnParcels}</span>
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] text-slate-400 uppercase font-semibold">Net Earnings</p>
-            <p className="text-xl font-black text-emerald-400 font-mono tabular-nums">{formatINR(partnerInfo.netEarnings)}</p>
+            <p className="text-[10px] text-ink-muted uppercase font-semibold">Net Earnings</p>
+            <p className="text-xl font-black text-verified font-mono tabular-nums">{formatINR(partnerInfo.netEarnings)}</p>
           </div>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center space-x-2">
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-exception text-xs flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -232,17 +232,17 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Paid Amount */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Paid Amount (₹) <span className="text-rose-400">*</span>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
+              Paid Amount (₹) <span className="text-exception">*</span>
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-2.5 text-xs text-slate-400 font-bold">₹</span>
+              <span className="absolute left-3 top-2.5 text-xs text-ink-muted font-bold">₹</span>
               <input
                 type="number"
                 value={paidAmount}
                 onChange={e => setPaidAmount(Number(e.target.value))}
                 placeholder="Enter paid amount"
-                className="w-full pl-7 pr-3.5 py-2 rounded-xl glass-input text-xs font-mono font-bold text-emerald-400"
+                className="w-full pl-7 pr-3.5 py-2 rounded-xl glass-input text-xs font-mono font-bold text-verified"
                 required
               />
             </div>
@@ -250,17 +250,17 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
 
           {/* Payment Date */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Payment Date (DD-MM-YYYY) <span className="text-rose-400">*</span>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
+              Payment Date (DD-MM-YYYY) <span className="text-exception">*</span>
             </label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
+              <Calendar className="absolute left-3 top-2.5 w-3.5 h-3.5 text-ink-muted" />
               <input
                 type="text"
                 value={paymentDate}
                 onChange={e => setPaymentDate(e.target.value)}
                 placeholder="DD-MM-YYYY"
-                className="w-full pl-9 pr-3.5 py-2 rounded-xl glass-input text-xs font-mono text-slate-200"
+                className="w-full pl-9 pr-3.5 py-2 rounded-xl glass-input text-xs font-mono text-ink"
                 required
               />
             </div>
@@ -270,33 +270,33 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Payment Method */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Payment Method <span className="text-rose-400">*</span>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
+              Payment Method <span className="text-exception">*</span>
             </label>
             <select
               value={paymentMethod}
               onChange={e => setPaymentMethod(e.target.value as 'UPI' | 'Bank Transfer' | 'Cash')}
               className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
             >
-              <option value="UPI" className="bg-slate-900 text-slate-100">UPI (PhonePe / GPay / Paytm)</option>
-              <option value="Bank Transfer" className="bg-slate-900 text-slate-100">Bank Transfer (NEFT / IMPS)</option>
-              <option value="Cash" className="bg-slate-900 text-slate-100">Cash Payout</option>
+              <option value="UPI" className="bg-surface text-ink">UPI (PhonePe / GPay / Paytm)</option>
+              <option value="Bank Transfer" className="bg-surface text-ink">Bank Transfer (NEFT / IMPS)</option>
+              <option value="Cash" className="bg-surface text-ink">Cash Payout</option>
             </select>
           </div>
 
           {/* UTR / Transaction ID */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              UTR / Transaction Ref ID {paymentMethod !== 'Cash' && <span className="text-rose-400">*</span>}
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">
+              UTR / Transaction Ref ID {paymentMethod !== 'Cash' && <span className="text-exception">*</span>}
             </label>
             <div className="relative">
-              <Hash className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
+              <Hash className="absolute left-3 top-2.5 w-3.5 h-3.5 text-ink-muted" />
               <input
                 type="text"
                 value={transactionId}
                 onChange={e => setTransactionId(e.target.value)}
                 placeholder={paymentMethod === 'Cash' ? 'Optional for Cash' : 'e.g. 123456789012'}
-                className="w-full pl-9 pr-3.5 py-2 rounded-xl glass-input text-xs font-mono text-slate-200 uppercase"
+                className="w-full pl-9 pr-3.5 py-2 rounded-xl glass-input text-xs font-mono text-ink uppercase"
                 required={paymentMethod !== 'Cash'}
               />
             </div>
@@ -305,21 +305,21 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
 
         {/* Payment Proof Screenshot Dropzone */}
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-ink-secondary mb-1">
             Payment Proof Screenshot (JPEG, PNG, WebP - Max 5MB)
           </label>
 
           {proofPreview ? (
-            <div className="relative p-2 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-between">
+            <div className="relative p-2 rounded-xl bg-surface border border-line-strong flex items-center justify-between">
               <div className="flex items-center space-x-3 overflow-hidden">
                 <img
                   src={proofPreview}
                   alt="Proof preview"
-                  className="w-14 h-14 object-cover rounded-lg border border-slate-700 shrink-0"
+                  className="w-14 h-14 object-cover rounded-lg border border-line-strong shrink-0"
                 />
                 <div className="truncate">
-                  <p className="text-xs font-bold text-slate-200 truncate">{proofFile?.name}</p>
-                  <p className="text-[10px] text-slate-400 font-mono">
+                  <p className="text-xs font-bold text-ink truncate">{proofFile?.name}</p>
+                  <p className="text-[10px] text-ink-muted font-mono">
                     {proofFile ? (proofFile.size / 1024 / 1024).toFixed(2) : 0} MB
                   </p>
                 </div>
@@ -327,7 +327,7 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
               <button
                 type="button"
                 onClick={removeFile}
-                className="p-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 transition-colors"
+                className="p-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-exception transition-colors"
                 title="Remove screenshot"
               >
                 <X className="w-4 h-4" />
@@ -337,7 +337,7 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
             <div
               onDragOver={handleDragOver}
               onDrop={handleDrop}
-              className="border-2 border-dashed border-slate-700 hover:border-emerald-500/50 rounded-xl p-4 text-center cursor-pointer transition-colors bg-slate-950/40"
+              className="border-2 border-dashed border-line-strong hover:border-emerald-500/50 rounded-xl p-4 text-center cursor-pointer transition-colors bg-subtle"
             >
               <input
                 type="file"
@@ -347,33 +347,33 @@ export const ProcessPayoutModal: React.FC<ProcessPayoutModalProps> = ({
                 id="payment-proof-upload"
               />
               <label htmlFor="payment-proof-upload" className="cursor-pointer flex flex-col items-center">
-                <Upload className="w-6 h-6 text-slate-400 mb-1" />
-                <span className="text-xs font-bold text-slate-200">
-                  Drag & Drop screenshot or <span className="text-emerald-400 underline">Browse</span>
+                <Upload className="w-6 h-6 text-ink-muted mb-1" />
+                <span className="text-xs font-bold text-ink">
+                  Drag & Drop screenshot or <span className="text-verified underline">Browse</span>
                 </span>
-                <span className="text-[10px] text-slate-500 mt-0.5">Supports JPEG, PNG, WebP (Max 5MB)</span>
+                <span className="text-[10px] text-ink-muted mt-0.5">Supports JPEG, PNG, WebP (Max 5MB)</span>
               </label>
             </div>
           )}
         </div>
 
         {/* Action Buttons */}
-        <div className="pt-4 border-t border-slate-800 flex items-center justify-end space-x-3">
+        <div className="pt-4 border-t border-line flex items-center justify-end space-x-3">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+            className="px-4 py-2 rounded-xl bg-subtle hover:bg-slate-700 text-ink-secondary text-xs font-semibold transition-colors"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs shadow-glow-emerald transition-all"
+            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-ink font-bold text-xs shadow-glow-emerald transition-all"
           >
             {loading ? (
-              <span className="inline-block w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>
+              <span className="inline-block w-4 h-4 border-2 border-surface border-t-transparent rounded-full animate-spin"></span>
             ) : (
               <CreditCard className="w-4 h-4" />
             )}

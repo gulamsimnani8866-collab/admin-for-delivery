@@ -82,7 +82,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
         <input type="password" style={{ display: 'none' }} tabIndex={-1} aria-hidden="true" />
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Email / User ID</label>
+          <label className="block text-xs font-semibold text-ink-secondary mb-1">Email / User ID</label>
           <input
             type="text"
             disabled
@@ -93,7 +93,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+          <label className="block text-xs font-semibold text-ink-secondary mb-1">Full Name *</label>
           <input
             type="text"
             required
@@ -107,7 +107,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Employee ID</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">Employee ID</label>
             <input
               type="text"
               autoComplete="off"
@@ -119,7 +119,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">Mobile Number *</label>
             <input
               type="tel"
               required
@@ -134,7 +134,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Hub Name</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">Hub Name</label>
             <input
               type="text"
               autoComplete="off"
@@ -146,22 +146,22 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Delivery Partner Company</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">Delivery Partner Company</label>
             <select
               value={deliveryPartner}
               onChange={e => setDeliveryPartner(e.target.value)}
               className="w-full px-3.5 py-2 rounded-xl glass-input text-xs font-semibold"
             >
-              <option value="Flipkart" className="bg-white text-slate-900">Flipkart</option>
-              <option value="Shadowfax" className="bg-white text-slate-900">Shadowfax</option>
-              <option value="Delhivery" className="bg-white text-slate-900">Delhivery</option>
+              <option value="Flipkart" className="bg-white text-ink">Flipkart</option>
+              <option value="Shadowfax" className="bg-white text-ink">Shadowfax</option>
+              <option value="Delhivery" className="bg-white text-ink">Delhivery</option>
             </select>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Password (Direct DB Auth)</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">Password (Direct DB Auth)</label>
             <input
               type="text"
               autoComplete="off"
@@ -174,14 +174,14 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Account Status</label>
+            <label className="block text-xs font-semibold text-ink-secondary mb-1">Account Status</label>
             <select
               value={status}
               onChange={e => setStatus(e.target.value as 'active' | 'disabled')}
               className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
             >
-              <option value="active" className="bg-white text-slate-900">Active</option>
-              <option value="disabled" className="bg-white text-slate-900">Disabled (Access Blocked)</option>
+              <option value="active" className="bg-white text-ink">Active</option>
+              <option value="disabled" className="bg-white text-ink">Disabled (Access Blocked)</option>
             </select>
           </div>
         </div>
@@ -190,14 +190,14 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ user, isOpen, onCl
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition-colors"
+            className="px-4 py-2 rounded-xl bg-slate-100 text-ink-secondary text-xs font-semibold hover:bg-slate-200 transition-colors"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold text-xs shadow-md shadow-orange-500/20 hover:opacity-90 transition-colors"
+            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-route hover:bg-route-hover text-white font-bold text-xs shadow-md shadow-panel hover:opacity-90 transition-colors"
           >
             <Save className="w-4 h-4" />
             <span>Save Changes</span>

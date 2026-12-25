@@ -96,7 +96,7 @@ export const ReportEditModal: React.FC<ReportEditModalProps> = ({
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Total</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Total</label>
             <input
               type="number"
               min={0}
@@ -108,7 +108,7 @@ export const ReportEditModal: React.FC<ReportEditModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Completed</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Completed</label>
             <input
               type="number"
               min={0}
@@ -120,7 +120,7 @@ export const ReportEditModal: React.FC<ReportEditModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Returns</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Returns</label>
             <input
               type="number"
               min={0}
@@ -133,19 +133,19 @@ export const ReportEditModal: React.FC<ReportEditModalProps> = ({
         </div>
 
         {/* Calculated Preview */}
-        <div className="p-3 rounded-xl bg-[#fbf7ee] border border-[#e6dcce] flex justify-between items-center text-xs">
+        <div className="p-3 rounded-xl bg-canvas border border-line flex justify-between items-center text-xs">
           <div>
-            <span className="text-slate-500">Applied Rate Tier: </span>
-            <span className="font-bold text-orange-600">₹{rate} / parcel</span>
+            <span className="text-ink-muted">Applied Rate Tier: </span>
+            <span className="font-bold text-route">₹{rate} / parcel</span>
           </div>
           <div>
-            <span className="text-slate-500">Recalculated Earnings: </span>
+            <span className="text-ink-muted">Recalculated Earnings: </span>
             <span className="font-bold text-emerald-600">₹{totalEarnings}</span>
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">Screenshot URL Proof</label>
+          <label className="block text-xs font-medium text-ink-secondary mb-1">Screenshot URL Proof</label>
           <input
             type="url"
             value={screenshotUrl}
@@ -159,14 +159,14 @@ export const ReportEditModal: React.FC<ReportEditModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold"
+            className="px-4 py-2 rounded-xl bg-slate-100 text-ink-secondary text-xs font-semibold"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold text-xs shadow-md shadow-orange-500/20 hover:opacity-90 transition-colors"
+            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-route hover:bg-route-hover text-white font-bold text-xs shadow-md shadow-panel hover:opacity-90 transition-colors"
           >
             <Save className="w-4 h-4" />
             <span>Save & Set to Pending</span>

@@ -5,7 +5,7 @@ import { updatePaymentStatus } from '../../services/firebaseService';
 import { logAdminAction } from '../../services/auditService';
 import { useAuth } from '../../context/AuthContext';
 import { formatINR } from '../../services/calculationService';
-import { CreditCard, Save } from 'lucide-react';
+import { CreditCard } from 'lucide-react';
 
 interface PaymentStatusModalProps {
   payment: PaymentRecord | null;
@@ -81,30 +81,30 @@ export const PaymentStatusModal: React.FC<PaymentStatusModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Earnings Card Summary */}
-        <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 flex justify-between items-center">
+        <div className="p-4 rounded-xl bg-harbor/50 border border-line flex justify-between items-center">
           <div>
-            <p className="text-xs text-slate-400">Total Period Earnings</p>
-            <p className="text-[11px] text-slate-500 font-mono mt-0.5">{payment.completedParcels} Parcels Completed</p>
+            <p className="text-xs text-ink-muted">Total Period Earnings</p>
+            <p className="text-[11px] text-ink-muted font-mono mt-0.5">{payment.completedParcels} Parcels Completed</p>
           </div>
-          <p className="text-xl font-bold text-emerald-400">{formatINR(payment.totalEarnings)}</p>
+          <p className="text-xl font-bold text-verified">{formatINR(payment.totalEarnings)}</p>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Payment Status</label>
+          <label className="block text-xs font-medium text-ink-secondary mb-1">Payment Status</label>
           <select
             value={status}
             onChange={e => setStatus(e.target.value as PaymentStatus)}
             className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
           >
-            <option value="pending" className="bg-slate-900 text-slate-100">Pending (Awaiting Approval)</option>
-            <option value="approved" className="bg-slate-900 text-slate-100">Approved (Ready for Payout)</option>
-            <option value="paid" className="bg-slate-900 text-slate-100">Paid (Funds Dispatched)</option>
+            <option value="pending" className="bg-surface text-ink">Pending (Awaiting Approval)</option>
+            <option value="approved" className="bg-surface text-ink">Approved (Ready for Payout)</option>
+            <option value="paid" className="bg-surface text-ink">Paid (Funds Dispatched)</option>
           </select>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Payment Method</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Payment Method</label>
             <input
               type="text"
               value={paymentMethod}
@@ -115,7 +115,7 @@ export const PaymentStatusModal: React.FC<PaymentStatusModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Transaction Reference / UTR</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Transaction Reference / UTR</label>
             <input
               type="text"
               value={paymentReference}
@@ -127,7 +127,7 @@ export const PaymentStatusModal: React.FC<PaymentStatusModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Admin Notes</label>
+          <label className="block text-xs font-medium text-ink-secondary mb-1">Admin Notes</label>
           <textarea
             rows={2}
             value={notes}
@@ -137,18 +137,18 @@ export const PaymentStatusModal: React.FC<PaymentStatusModalProps> = ({
           />
         </div>
 
-        <div className="pt-4 border-t border-slate-800 flex justify-end space-x-3">
+        <div className="pt-4 border-t border-line flex justify-end space-x-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold"
+            className="px-4 py-2 rounded-xl bg-subtle text-ink-secondary text-xs font-semibold"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-glow-emerald transition-colors"
+            className="flex items-center space-x-2 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-ink font-bold text-xs shadow-glow-emerald transition-colors"
           >
             <CreditCard className="w-4 h-4" />
             <span>Update Payment Record</span>
