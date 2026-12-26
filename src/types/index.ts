@@ -154,7 +154,7 @@ export interface ProfitLossCycle {
   dbPaidTotal: number;
   heldPayoutTotal?: number;  // sum of "Don't Pay" employee rows (unpaid / kept as extra)
   manualLossExtra?: number;  // optional manual adjustment (negative = loss, positive = extra)
-  lossExtra: number;         // heldPayoutTotal + manualLossExtra (auto-calculated)
+  lossExtra: number;         // (missingParcels * companyRate) + heldPayoutTotal + manualLossExtra
   netProfit: number;         // round2(netPayment - dbPaidTotal + lossExtra)
   employeeRows?: BillingCycleEmployeeRow[];
   notes?: string;

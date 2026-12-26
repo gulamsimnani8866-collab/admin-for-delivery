@@ -12,7 +12,8 @@ const STORAGE_KEYS = {
   PAYMENTS: 'dprs_admin_payments',
   AUDIT: 'dprs_admin_audit',
   SETTINGS: 'dprs_admin_settings',
-  PROFIT_LOSS: 'dprs_admin_profit_loss_cycles'
+  PROFIT_LOSS: 'dprs_admin_profit_loss_cycles',
+  PROFIT_LOSS_MASTER_NAMES: 'dprs_admin_pl_master_names'
 };
 
 const reportPathsMap = new Map<string, string>();
@@ -926,6 +927,118 @@ export async function deleteProfitLossCycle(
     return {
       syncedToFirebase: false,
       error: e?.message || 'Deleted locally only. Deploy database.rules.json to sync with Firebase.'
+    };
+  }
+}
+
+/* ========================================================================
+   PROFIT & LOSS MASTER NAMES (/profitLossMasterNames)
+   ======================================================================== */
+function normalizeMasterNames(raw: unknown): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  const pushName = (val: unknown) => {
+    const candidate =
+      typeof val === 'string'
+        ? val
+        : val && typeof val === 'object' && typeof (val as any).name === 'string'
+        ? (val as any).name
+        : '';
+    const clean = candidate.trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(clean);
+    }
+  };
+
+  if (Array.isArray(raw)) {
+    raw.forEach(pushName);
+  } else if (raw && typeof raw === 'object') {
+    Object.values(raw).forEach(pushName);
+  }
+  return result;
+}
+
+export async function getProfitLossMasterNamesWithStatus(): Promise<{
+  names: string[];
+  syncedFromFirebase: boolean;
+  error?: string;
+}> {
+  try {
+    const snapshot = await get(ref(db, 'profitLossMasterNames'));
+    if (snapshot.exists()) {
+      const list = normalizeMasterNames(snapshot.val());
+      setLocal(STORAGE_KEYS.PROFIT_LOSS_MASTER_NAMES, list);
+      return { names: list, syncedFromFirebase: true };
+    }
+    return {
+      names: normalizeMasterNames(getLocal<string[]>(STORAGE_KEYS.PROFIT_LOSS_MASTER_NAMES, [])),
+      syncedFromFirebase: true
+    };
+  } catch (e: any) {
+    console.warn('Firebase getProfitLossMasterNames error:', e);
+    return {
+      names: normalizeMasterNames(getLocal<string[]>(STORAGE_KEYS.PROFIT_LOSS_MASTER_NAMES, [])),
+      syncedFromFirebase: false,
+      error: e?.message || 'Unable to read /profitLossMasterNames from Firebase.'
+    };
+  }
+}
+
+export async function getProfitLossMasterNames(): Promise<string[]> {
+  const res = await getProfitLossMasterNamesWithStatus();
+  return res.names;
+}
+
+export function subscribeToProfitLossMasterNames(
+  callback: (names: string[]) => void,
+  onError?: (errorMessage: string) => void
+): () => void {
+  try {
+    const namesRef = ref(db, 'profitLossMasterNames');
+    return onValue(
+      namesRef,
+      (snapshot: any) => {
+        if (snapshot.exists()) {
+          const list = normalizeMasterNames(snapshot.val());
+          setLocal(STORAGE_KEYS.PROFIT_LOSS_MASTER_NAMES, list);
+          callback(list);
+        } else {
+          callback(normalizeMasterNames(getLocal<string[]>(STORAGE_KEYS.PROFIT_LOSS_MASTER_NAMES, [])));
+        }
+      },
+      (err: any) => {
+        console.warn('Firebase subscribeToProfitLossMasterNames error:', err);
+        if (onError) {
+          onError(err?.message || 'Permission denied reading /profitLossMasterNames.');
+        }
+      }
+    );
+  } catch (e: any) {
+    console.warn('Firebase subscribeToProfitLossMasterNames setup error:', e);
+    if (onError) {
+      onError(e?.message || 'Unable to subscribe to /profitLossMasterNames.');
+    }
+    return () => {};
+  }
+}
+
+export async function saveProfitLossMasterNames(
+  names: string[]
+): Promise<{ syncedToFirebase: boolean; error?: string }> {
+  const cleaned = normalizeMasterNames(names);
+  setLocal(STORAGE_KEYS.PROFIT_LOSS_MASTER_NAMES, cleaned);
+
+  try {
+    await set(ref(db, 'profitLossMasterNames'), cleaned);
+    return { syncedToFirebase: true };
+  } catch (e: any) {
+    console.warn('Firebase saveProfitLossMasterNames error:', e);
+    return {
+      syncedToFirebase: false,
+      error: e?.message || 'Saved locally only. Deploy database.rules.json to sync master names with Firebase.'
     };
   }
 }

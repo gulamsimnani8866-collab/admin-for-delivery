@@ -302,9 +302,9 @@ export const EarningsPage: React.FC<EarningsPageProps> = ({
                         {Number(cycle.dbParcels).toLocaleString('en-IN')}
                       </td>
                       <td className={`px-3 sm:px-4 py-2.5 font-mono tabular-nums font-bold ${
-                        missing > 0
+                        missing < 0
                           ? 'text-rose-700'
-                          : missing < 0
+                          : missing > 0
                           ? 'text-emerald-700'
                           : 'text-slate-600'
                       }`}>

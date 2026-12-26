@@ -156,18 +156,29 @@ export function round2(value: number): number {
 
 /**
  * Computes derived Profit & Loss billing cycle metrics consistently:
- *   lossExtra = heldPayoutTotal + manualLossExtra (positive = Extra, negative = Loss)
- *   netProfit = netPayment - dbPaidTotal + lossExtra
+ *   1. If missingParcels === 0 (and no held/manual adjustments):
+ *        lossExtra = 0, netProfit = netPayment - dbPaidTotal
+ *   2. If missingParcels !== 0 (e.g. -6):
+ *        missingParcelAmount = round2(missingParcels * effectiveCompanyRate)
+ *        (uses companyRate if provided, else grossWithTds / companyParcels)
+ *   3. If delivery boy rows are marked "Don't Pay" (heldPayoutTotal > 0):
+ *        adds heldPayoutTotal to lossExtra as Extra (+)
+ *   Final:
+ *        lossExtra = round2(missingParcelAmount + heldPayoutTotal + manualLossExtra)
+ *        netProfit = round2(netPayment - dbPaidTotal + lossExtra)
  */
 export function calculateProfitLossMetrics(input: {
   companyParcels: number;
   dbParcels: number;
+  companyRate?: number;
   grossWithTds: number;
   dbPaidTotal: number;
   heldPayoutTotal?: number;
   lossExtra: number;
 }): {
   missingParcels: number;
+  effectiveCompanyRate: number;
+  missingParcelAmount: number;
   tdsAmount: number;
   netPayment: number;
   lossExtra: number;
@@ -175,18 +186,37 @@ export function calculateProfitLossMetrics(input: {
 } {
   const companyParcels = Number(input.companyParcels) || 0;
   const dbParcels = Number(input.dbParcels) || 0;
+  const explicitRate = Number(input.companyRate) || 0;
   const grossWithTds = round2(input.grossWithTds);
   const dbPaidTotal = round2(input.dbPaidTotal);
   const heldPayoutTotal = round2(input.heldPayoutTotal || 0);
   const manualLossExtra = round2(input.lossExtra);
 
   const missingParcels = companyParcels - dbParcels;
+  const effectiveCompanyRate =
+    explicitRate > 0
+      ? explicitRate
+      : companyParcels > 0 && grossWithTds > 0
+      ? round2(grossWithTds / companyParcels)
+      : 0;
+  const missingParcelAmount =
+    missingParcels !== 0 && effectiveCompanyRate > 0
+      ? round2(missingParcels * effectiveCompanyRate)
+      : 0;
   const tdsAmount = round2(grossWithTds * 0.02);
   const netPayment = round2(grossWithTds - tdsAmount);
-  const lossExtra = round2(heldPayoutTotal + manualLossExtra);
+  const lossExtra = round2(missingParcelAmount + heldPayoutTotal + manualLossExtra);
   const netProfit = round2(netPayment - dbPaidTotal + lossExtra);
 
-  return { missingParcels, tdsAmount, netPayment, lossExtra, netProfit };
+  return {
+    missingParcels,
+    effectiveCompanyRate,
+    missingParcelAmount,
+    tdsAmount,
+    netPayment,
+    lossExtra,
+    netProfit
+  };
 }
 
 /**

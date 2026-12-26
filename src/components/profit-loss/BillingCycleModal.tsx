@@ -10,6 +10,11 @@ import {
   round2
 } from '../../services/calculationService';
 import {
+  getProfitLossMasterNamesWithStatus,
+  saveProfitLossMasterNames,
+  subscribeToProfitLossMasterNames
+} from '../../services/firebaseService';
+import {
   Calendar,
   Package,
   Users,
@@ -111,12 +116,98 @@ const persistMasterNames = (names: string[]): void => {
   }
 };
 
+const parseSignedAmount = (raw: string): number => {
+  const normalized = (raw || '')
+    .replace(/[−–—]/g, '-')
+    .replace(/[₹,\s]/g, '');
+  if (!normalized || normalized === '-' || normalized === '+' || normalized === '.' || normalized === '-.' || normalized === '+.') {
+    return 0;
+  }
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? round2(parsed) : 0;
+};
+
+const sanitizeSignedInput = (raw: string): string => {
+  const cleaned = raw
+    .replace(/[−–—]/g, '-')
+    .replace(/[₹,\s]/g, '');
+  // Allow optional single leading sign, digits, and single decimal point while typing
+  const match = cleaned.match(/^[-+]?\d*\.?\d{0,2}/);
+  return match ? match[0] : '';
+};
+
 const getRowPaidAmount = (row: EmployeeFormRow): number => {
   const parcels = Number(row.parcelsDelivered) || 0;
   if (isSingleNumericRate(row.rate)) {
     return round2(parcels * Number(row.rate));
   }
   return round2(Number(row.manualPaidAmount) || 0);
+};
+
+/**
+ * Groups 15-day daily reports for a given periodKey into Section B employee rows,
+ * using the same date window (1st-15th / 16th-Month End) as the 15-Day Reporting section.
+ */
+const buildEmployeeRowsFromPeriodReports = (
+  periodKey: string,
+  reportsList: DailyReport[],
+  usersList: UserProfile[]
+): { rows: EmployeeFormRow[]; logCount: number; periodLabel: string } => {
+  const range = getPeriodDateRange(periodKey);
+  const periodLabel = getCompactPeriodLabel(periodKey);
+  const matching = reportsList.filter(
+    r => r.date && r.date >= range.startDate && r.date <= range.endDate
+  );
+
+  if (matching.length === 0) {
+    return { rows: [], logCount: 0, periodLabel };
+  }
+
+  const userMap = new Map<string, UserProfile>();
+  usersList.forEach(u => {
+    if (u.uid) userMap.set(u.uid, u);
+    if (u.userId) userMap.set(u.userId, u);
+  });
+
+  const grouped = new Map<string, DailyReport[]>();
+  matching.forEach(r => {
+    const key = r.userId || r.userEmail || r.userName || 'unknown';
+    const list = grouped.get(key);
+    if (list) list.push(r);
+    else grouped.set(key, [r]);
+  });
+
+  const rows: EmployeeFormRow[] = Array.from(grouped.entries())
+    .map(([partnerId, logs]) => {
+      const profile = userMap.get(partnerId);
+      const name = profile?.name || logs[0]?.userName || 'Delivery Boy';
+      const parcels = logs.reduce((s, r) => s + (Number(r.completedParcels) || 0), 0);
+      const earnings = round2(logs.reduce((s, r) => s + (Number(r.earnings) || 0), 0));
+      const uniqueRates = Array.from(
+        new Set(
+          logs
+            .map(r => Number(r.appliedRate) || 0)
+            .filter(rate => rate > 0)
+        )
+      ).sort((a, b) => a - b);
+
+      const rateStr = uniqueRates.join(',');
+      const singleMatchesEarnings =
+        isSingleNumericRate(rateStr) &&
+        Math.abs(round2(parcels * Number(rateStr)) - earnings) <= 0.01;
+
+      return {
+        id: makeRowId(),
+        name,
+        parcelsDelivered: String(parcels),
+        rate: singleMatchesEarnings || !isSingleNumericRate(rateStr) ? rateStr : `${rateStr} (mixed)`,
+        manualPaidAmount: singleMatchesEarnings ? '' : String(earnings),
+        dontPay: false
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return { rows, logCount: matching.length, periodLabel };
 };
 
 export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
@@ -146,19 +237,75 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
 
   // Section B: Employee (Delivery Boy) Payouts & Parcels
   const [customMasterNames, setCustomMasterNames] = useState<string[]>(loadMasterNames);
+  const [masterNamesNotice, setMasterNamesNotice] = useState<string>('');
+  const [masterNamesLoading, setMasterNamesLoading] = useState<boolean>(false);
   const [isManageNamesOpen, setIsManageNamesOpen] = useState<boolean>(false);
   const [newMasterName, setNewMasterName] = useState<string>('');
   const [employeeRows, setEmployeeRows] = useState<EmployeeFormRow[]>([createEmptyRow()]);
   const [autoFillHint, setAutoFillHint] = useState<string>('');
 
   // Section C: Reconciliation, Loss / Extra & Notes
-  const [lossExtra, setLossExtra] = useState<string>('0');
+  const [lossExtra, setLossExtra] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
 
   const [error, setError] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
   const usersRef = useRef<UserProfile[]>(users);
   usersRef.current = users;
+  const reportsRef = useRef<DailyReport[]>(reports);
+  reportsRef.current = reports;
+
+  const loadRemoteMasterNames = () => {
+    setMasterNamesLoading(true);
+    getProfitLossMasterNamesWithStatus()
+      .then(res => {
+        setCustomMasterNames(res.names);
+        setMasterNamesNotice(
+          res.syncedFromFirebase
+            ? ''
+            : `Could not read /profitLossMasterNames from Firebase: ${res.error || 'Permission denied'}`
+        );
+      })
+      .finally(() => {
+        setMasterNamesLoading(false);
+      });
+  };
+
+  // Fetch and realtime-sync /profitLossMasterNames whenever the modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setMasterNamesLoading(true);
+    getProfitLossMasterNamesWithStatus()
+      .then(res => {
+        if (!active) return;
+        setCustomMasterNames(res.names);
+        setMasterNamesNotice(
+          res.syncedFromFirebase
+            ? ''
+            : `Could not read /profitLossMasterNames from Firebase: ${res.error || 'Permission denied'}`
+        );
+      })
+      .finally(() => {
+        if (active) setMasterNamesLoading(false);
+      });
+
+    const unsub = subscribeToProfitLossMasterNames(
+      names => {
+        if (!active) return;
+        setCustomMasterNames(names);
+        setMasterNamesNotice('');
+      },
+      errMsg => {
+        if (!active) return;
+        setMasterNamesNotice(`Could not read /profitLossMasterNames from Firebase: ${errMsg}`);
+      }
+    );
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [isOpen]);
 
   const availableYears = useMemo(() => {
     const years = new Set<number>([2025, 2026, new Date().getFullYear(), selectedYear]);
@@ -261,12 +408,22 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
             )
           )
         : Number(editingCycle.heldPayoutTotal) || 0;
+      const restoredEffectiveRate =
+        editingCycle.companyRate && editingCycle.companyRate > 0
+          ? editingCycle.companyRate
+          : editingCycle.companyParcels > 0 && editingCycle.grossWithTds > 0
+          ? round2(editingCycle.grossWithTds / editingCycle.companyParcels)
+          : 0;
+      const restoredMissingAmount =
+        restoredEffectiveRate > 0 && (Number(editingCycle.missingParcels) || 0) !== 0
+          ? round2((Number(editingCycle.missingParcels) || 0) * restoredEffectiveRate)
+          : 0;
       const restoredManualLossExtra =
         editingCycle.manualLossExtra !== undefined && editingCycle.manualLossExtra !== null
           ? editingCycle.manualLossExtra
-          : round2((Number(editingCycle.lossExtra) || 0) - restoredHeldTotal);
+          : round2((Number(editingCycle.lossExtra) || 0) - restoredHeldTotal - restoredMissingAmount);
 
-      setLossExtra(String(restoredManualLossExtra));
+      setLossExtra(restoredManualLossExtra === 0 ? '' : String(restoredManualLossExtra));
       setNotes(editingCycle.notes || '');
     } else {
       const now = new Date();
@@ -283,20 +440,49 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
       setCompanyParcels('');
       setGrossAmount('');
       setGrossManuallyEdited(false);
-      setEmployeeRows([createEmptyRow(defaultNames[0] || '')]);
-      setLossExtra('0');
+      setLossExtra('');
       setNotes('');
+
+      const autoFetched = buildEmployeeRowsFromPeriodReports(key, reportsRef.current, usersRef.current);
+      if (autoFetched.rows.length > 0) {
+        setEmployeeRows(autoFetched.rows);
+        setAutoFillHint(
+          `Auto-loaded ${autoFetched.rows.length} delivery boys from ${autoFetched.logCount} 15-Day Report logs (${autoFetched.periodLabel}).`
+        );
+      } else {
+        setEmployeeRows([createEmptyRow(defaultNames[0] || '')]);
+        setAutoFillHint(
+          `No 15-Day Report logs found for ${autoFetched.periodLabel} — change Month/Period or enter manually.`
+        );
+      }
     }
   }, [isOpen, editingCycle]);
 
   const handleCycleChange = (year: number, month: number, periodNum: 1 | 2) => {
     const key = `${year}-${String(month).padStart(2, '0')}-P${periodNum}`;
+    const label = getCompactPeriodLabel(key);
     setSelectedYear(year);
     setSelectedMonth(month);
     setSelectedPeriodNum(periodNum);
     setPaymentDate(getAutoPaymentDate(year, month, periodNum));
-    setPeriodRangeText(getCompactPeriodLabel(key));
-    setAutoFillHint('');
+    setPeriodRangeText(label);
+
+    if (!editingCycle) {
+      const autoFetched = buildEmployeeRowsFromPeriodReports(key, reports, users);
+      if (autoFetched.rows.length > 0) {
+        setEmployeeRows(autoFetched.rows);
+        setAutoFillHint(
+          `Auto-loaded ${autoFetched.rows.length} delivery boys from ${autoFetched.logCount} 15-Day Report logs (${autoFetched.periodLabel}).`
+        );
+      } else {
+        setEmployeeRows([createEmptyRow('')]);
+        setAutoFillHint(
+          `No 15-Day Report logs found for ${autoFetched.periodLabel} — enter delivery boys manually.`
+        );
+      }
+    } else {
+      setAutoFillHint('');
+    }
   };
 
   // Section A calculations
@@ -324,26 +510,75 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
     row => row.name.trim() || (Number(row.parcelsDelivered) || 0) > 0 || getRowPaidAmount(row) > 0
   ).length || employeeRows.length;
 
-  // Section C calculations (held "Don't Pay" payouts auto-add to Loss / Extra)
-  const numericManualLossExtra = round2(Number(lossExtra) || 0);
+  // Section C calculations (missingParcels * companyRate + held "Don't Pay" payouts auto-feed Loss / Extra)
+  const numericManualLossExtra = parseSignedAmount(lossExtra);
+  const isManualLossMode = lossExtra.trimStart().startsWith('-');
+  const setAdjustmentMode = (mode: 'extra' | 'loss') => {
+    const unsigned = lossExtra.replace(/^[-+]/, '');
+    if (mode === 'loss') {
+      setLossExtra(unsigned ? `-${unsigned}` : '-');
+    } else {
+      setLossExtra(unsigned);
+    }
+  };
   const derived = calculateProfitLossMetrics({
     companyParcels: numericCompanyParcels,
     dbParcels: allEmployeesParcels,
+    companyRate: numericCompanyRate,
     grossWithTds: effectiveGross,
     dbPaidTotal: totalPaidToDeliveryBoys,
     heldPayoutTotal,
     lossExtra: numericManualLossExtra
   });
+  const autoLossExtra = round2(derived.missingParcelAmount + heldPayoutTotal);
 
   const handleAddEmployeeRow = () => {
-    setEmployeeRows(prev => [...prev, createEmptyRow(masterNameOptions[0] || '')]);
+    setEmployeeRows(prev => [...prev, createEmptyRow('')]);
   };
 
   const handleRemoveEmployeeRow = (id: string) => {
     setEmployeeRows(prev => {
-      if (prev.length <= 1) return [createEmptyRow(masterNameOptions[0] || '')];
+      if (prev.length <= 1) return [createEmptyRow('')];
       return prev.filter(row => row.id !== id);
     });
+  };
+
+  const handleSelectEmployeeName = (rowId: string, selectedName: string) => {
+    const clean = selectedName.trim();
+    if (!clean) {
+      updateEmployeeRow(rowId, {
+        name: '',
+        parcelsDelivered: '',
+        rate: '',
+        manualPaidAmount: ''
+      });
+      return;
+    }
+
+    const { rows, periodLabel } = buildEmployeeRowsFromPeriodReports(periodKey, reports, users);
+    const matched = rows.find(r => r.name.trim().toLowerCase() === clean.toLowerCase());
+
+    if (matched) {
+      updateEmployeeRow(rowId, {
+        name: selectedName,
+        parcelsDelivered: matched.parcelsDelivered,
+        rate: matched.rate,
+        manualPaidAmount: matched.manualPaidAmount
+      });
+      setAutoFillHint(
+        `Auto-filled ${selectedName}: ${matched.parcelsDelivered} parcels, rate ${matched.rate || 'custom'} (${periodLabel}).`
+      );
+    } else {
+      updateEmployeeRow(rowId, {
+        name: selectedName,
+        parcelsDelivered: '',
+        rate: '',
+        manualPaidAmount: ''
+      });
+      setAutoFillHint(
+        `No 15-Day Report logs found for ${selectedName} in ${periodLabel} — enter manually.`
+      );
+    }
   };
 
   const updateEmployeeRow = (id: string, patch: Partial<EmployeeFormRow>) => {
@@ -352,7 +587,7 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
     );
   };
 
-  const handleAddMasterName = () => {
+  const handleAddMasterName = async () => {
     const clean = newMasterName.trim();
     if (!clean) return;
     if (customMasterNames.some(n => n.toLowerCase() === clean.toLowerCase())) {
@@ -363,68 +598,29 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
     setCustomMasterNames(updated);
     persistMasterNames(updated);
     setNewMasterName('');
+    const res = await saveProfitLossMasterNames(updated);
+    setMasterNamesNotice(res.syncedToFirebase ? '' : res.error || 'Saved locally only.');
   };
 
-  const handleDeleteMasterName = (nameToDelete: string) => {
+  const handleDeleteMasterName = async (nameToDelete: string) => {
     const updated = customMasterNames.filter(n => n !== nameToDelete);
     setCustomMasterNames(updated);
     persistMasterNames(updated);
+    const res = await saveProfitLossMasterNames(updated);
+    setMasterNamesNotice(res.syncedToFirebase ? '' : res.error || 'Saved locally only.');
   };
 
   const handleAutoFillFromReports = () => {
-    const range = getPeriodDateRange(periodKey);
-    const matching = reports.filter(
-      r => r.date && r.date >= range.startDate && r.date <= range.endDate
-    );
+    const { rows, logCount, periodLabel } = buildEmployeeRowsFromPeriodReports(periodKey, reports, users);
 
-    if (matching.length === 0) {
-      setAutoFillHint(`No daily reports found for ${autoPeriodRange}.`);
+    if (rows.length === 0) {
+      setAutoFillHint(`No 15-Day Report logs found for ${periodLabel}.`);
       return;
     }
 
-    const userMap = new Map<string, UserProfile>();
-    users.forEach(u => {
-      if (u.uid) userMap.set(u.uid, u);
-      if (u.userId) userMap.set(u.userId, u);
-    });
-
-    const grouped = new Map<string, DailyReport[]>();
-    matching.forEach(r => {
-      const key = r.userId || r.userEmail || r.userName || 'unknown';
-      const list = grouped.get(key);
-      if (list) list.push(r);
-      else grouped.set(key, [r]);
-    });
-
-    const builtRows: EmployeeFormRow[] = Array.from(grouped.entries())
-      .map(([partnerId, logs]) => {
-        const profile = userMap.get(partnerId);
-        const name = profile?.name || logs[0]?.userName || 'Delivery Boy';
-        const parcels = logs.reduce((s, r) => s + (Number(r.completedParcels) || 0), 0);
-        const earnings = round2(logs.reduce((s, r) => s + (Number(r.earnings) || 0), 0));
-        const uniqueRates = Array.from(
-          new Set(
-            logs
-              .map(r => Number(r.appliedRate) || 0)
-              .filter(rate => rate > 0)
-          )
-        ).sort((a, b) => a - b);
-
-        const rateStr = uniqueRates.join(',');
-        return {
-          id: makeRowId(),
-          name,
-          parcelsDelivered: String(parcels),
-          rate: rateStr,
-          manualPaidAmount: isSingleNumericRate(rateStr) ? '' : String(earnings),
-          dontPay: false
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-
-    setEmployeeRows(builtRows);
+    setEmployeeRows(rows);
     setAutoFillHint(
-      `Loaded ${builtRows.length} delivery boys from ${matching.length} report logs in ${autoPeriodRange}.`
+      `Loaded ${rows.length} delivery boys from ${logCount} 15-Day Report logs (${periodLabel}).`
     );
   };
 
@@ -458,6 +654,7 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
     const finalMetrics = calculateProfitLossMetrics({
       companyParcels: Math.max(0, Math.round(numericCompanyParcels)),
       dbParcels: finalDbParcels,
+      companyRate: numericCompanyRate,
       grossWithTds: effectiveGross,
       dbPaidTotal: finalDbPaidTotal,
       heldPayoutTotal: finalHeldPayoutTotal,
@@ -775,7 +972,7 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#fcf9f2] border border-orange-300 text-orange-700 hover:bg-orange-50 text-[11px] font-semibold transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Auto-fill</span>
+                <span>Fetch 15-Day Reports</span>
               </button>
               <button
                 type="button"
@@ -794,6 +991,25 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
               </button>
             </div>
           </div>
+
+          {masterNamesNotice && (
+            <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {masterNamesNotice}{' '}
+                <span className="text-amber-700">
+                  (Publish updated <code className="font-mono">database.rules.json</code> in Firebase Console → Realtime Database → Rules.)
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={loadRemoteMasterNames}
+                disabled={masterNamesLoading}
+                className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-semibold shrink-0 disabled:opacity-50"
+              >
+                {masterNamesLoading ? 'Retrying...' : 'Retry'}
+              </button>
+            </div>
+          )}
 
           {autoFillHint && (
             <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 font-medium flex items-center gap-1.5">
@@ -891,7 +1107,7 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
                       {masterNameOptions.length > 0 ? (
                         <select
                           value={row.name}
-                          onChange={e => updateEmployeeRow(row.id, { name: e.target.value })}
+                          onChange={e => handleSelectEmployeeName(row.id, e.target.value)}
                           className="w-full px-3 py-2 rounded-xl glass-input text-xs font-medium"
                         >
                           <option value="">Select delivery boy...</option>
@@ -1056,27 +1272,81 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <div className="flex items-center justify-between mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
                 <label className="text-xs font-bold text-slate-700">
-                  Loss / Extra Adjustment (₹, negative for loss)
+                  Loss / Extra Adjustment (₹)
                 </label>
-                {heldPayoutTotal > 0 && (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
-                    Auto +{formatINRWithDecimals(heldPayoutTotal)}
-                  </span>
-                )}
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setAdjustmentMode('extra')}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors ${
+                      !isManualLossMode && numericManualLossExtra > 0
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                    }`}
+                  >
+                    + Extra
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdjustmentMode('loss')}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors ${
+                      isManualLossMode
+                        ? 'bg-rose-600 text-white border-rose-600'
+                        : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
+                    }`}
+                  >
+                    − Loss
+                  </button>
+                  {autoLossExtra !== 0 && (
+                    <span
+                      className={`text-[10px] font-bold border px-1.5 py-0.5 rounded ${
+                        autoLossExtra < 0
+                          ? 'text-rose-700 bg-rose-50 border-rose-200'
+                          : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                      }`}
+                    >
+                      Auto {autoLossExtra > 0 ? `+${formatINRWithDecimals(autoLossExtra)}` : formatINRWithDecimals(autoLossExtra)}
+                    </span>
+                  )}
+                </div>
               </div>
               <input
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g. -500 for loss or 500 for extra"
                 value={lossExtra}
-                onChange={e => setLossExtra(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono tabular-nums"
+                onChange={e => setLossExtra(sanitizeSignedInput(e.target.value))}
+                className={`w-full px-3 py-2 rounded-xl glass-input text-xs font-mono tabular-nums ${
+                  isManualLossMode
+                    ? 'border-rose-300 text-rose-700 focus:border-rose-500'
+                    : numericManualLossExtra > 0
+                    ? 'border-emerald-300 text-emerald-700 focus:border-emerald-500'
+                    : ''
+                }`}
               />
               <p className="text-[10px] text-slate-500 mt-1">
-                {heldPayoutTotal > 0
-                  ? `Includes +${formatINRWithDecimals(heldPayoutTotal)} auto-calculated from unpaid (Don't Pay) delivery boy payout(s).`
-                  : "Marking a delivery boy as Don't Pay automatically adds their payout to Loss / Extra."}
+                {derived.missingParcelAmount !== 0 || heldPayoutTotal > 0 ? (
+                  <>
+                    Auto:{' '}
+                    {derived.missingParcelAmount !== 0 && (
+                      <span>
+                        {derived.missingParcels} × ₹{derived.effectiveCompanyRate} ={' '}
+                        {derived.missingParcelAmount > 0
+                          ? `+${formatINRWithDecimals(derived.missingParcelAmount)}`
+                          : formatINRWithDecimals(derived.missingParcelAmount)}
+                      </span>
+                    )}
+                    {derived.missingParcelAmount !== 0 && heldPayoutTotal > 0 && <span> + </span>}
+                    {heldPayoutTotal > 0 && (
+                      <span>+{formatINRWithDecimals(heldPayoutTotal)} unpaid DB</span>
+                    )}
+                    . Optional manual +/- adds on top.
+                  </>
+                ) : (
+                  "Missing Parcels × Company Rate and unpaid (Don't Pay) payouts auto-calculate into Loss / Extra."
+                )}
               </p>
             </div>
 
@@ -1096,9 +1366,9 @@ export const BillingCycleModal: React.FC<BillingCycleModalProps> = ({
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
               <p className="text-[10px] font-bold uppercase text-slate-600">Missing Parcels</p>
               <p className={`text-sm font-extrabold font-mono tabular-nums mt-0.5 ${
-                derived.missingParcels > 0
+                derived.missingParcels < 0
                   ? 'text-rose-700'
-                  : derived.missingParcels < 0
+                  : derived.missingParcels > 0
                   ? 'text-emerald-700'
                   : 'text-[#1a1208]'
               }`}>
